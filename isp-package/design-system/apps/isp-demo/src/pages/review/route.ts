@@ -13,6 +13,7 @@ export function reviewStep(e: EventRec, sub: string | null): ReviewStep {
   return 'toc';
 }
 
-/** 加载 TOC 工作台：节点为 review / locked / stale（规则 4.5）；empty 与 running 走生成态 */
-export const isTocWorkbench = (R: Route, e: EventRec | undefined): boolean =>
-  R.name === 'event' && R.tab === 'review' && !!e && reviewStep(e, R.sub) === 'toc' && ['review', 'locked', 'stale'].includes(e.flow.st.toc);
+/** 加载 TOC 或 Shell 工作台：节点为 review / locked / stale（规则 4.5）；empty 与 running 走生成态 */
+export const hasWorkbench = (e: EventRec, step: ReviewStep): boolean => step !== 'code' && ['review', 'locked', 'stale'].includes(e.flow.st[step]);
+export const isReviewWorkbench = (R: Route, e: EventRec | undefined): boolean =>
+  R.name === 'event' && R.tab === 'review' && !!e && hasWorkbench(e, reviewStep(e, R.sub));

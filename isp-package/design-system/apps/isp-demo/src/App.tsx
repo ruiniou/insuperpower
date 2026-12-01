@@ -3,7 +3,8 @@ import { AppShell } from './AppShell';
 import { EventOverviewPage } from './pages/EventOverviewPage';
 import { PlaceholderPage, NotFoundPage } from './pages/PlaceholderPage';
 import { ReviewPendingPage, ReviewTocPage } from './pages/review/ReviewTocPage';
-import { reviewStep } from './pages/review/route';
+import { ReviewShellPage } from './pages/review/ReviewShellPage';
+import { hasWorkbench, reviewStep } from './pages/review/route';
 import { CreateStudyPage } from './pages/CreateStudyPage';
 import { StudiesPage } from './pages/StudiesPage';
 import { useRoute } from './router';
@@ -43,8 +44,9 @@ function Page() {
   if (R.tab === 'overview') return <EventOverviewPage eid={e.id} />;
   if (R.tab === 'review') {
     const step = reviewStep(e, R.sub);
-    if (step === 'toc') return ['review', 'locked', 'stale'].includes(e.flow.st.toc) ? <ReviewTocPage eid={e.id} /> : <ReviewPendingPage eid={e.id} step="toc" />;
-    return <PlaceholderPage route={R} title={'Review · ' + (step === 'shell' ? 'Shell' : 'Code')} />;
+    if (step === 'toc') return hasWorkbench(e, 'toc') ? <ReviewTocPage eid={e.id} /> : <ReviewPendingPage eid={e.id} step="toc" />;
+    if (step === 'shell') return hasWorkbench(e, 'shell') ? <ReviewShellPage eid={e.id} /> : <ReviewPendingPage eid={e.id} step="shell" />;
+    return <PlaceholderPage route={R} title="Review · Code" />;
   }
   return <PlaceholderPage route={R} title={'Event · ' + R.tab} />;
 }

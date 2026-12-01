@@ -1,5 +1,7 @@
 import { Button, IconButton, KeyValueRow, PanelHead, Status } from '@wiz/react';
 import { patchToc, type TocUi } from '../../store/review';
+import { titleLine } from './shellModel';
+import { outputDef } from './shellStore';
 import type { TocOutput, TocVar } from './tocMock';
 
 const refLabel = (r: TocVar['src'][number]) => (r.k === 'sap' ? r.t : 'Shell');
@@ -28,19 +30,20 @@ export function SectionOutputs({ eid, ui, outputs, reviewed, readOnly, onSelect,
       <div className="rv-outs__body">
         {outputs.map((o) => {
           const open = ui.sel === o.id, done = reviewed(o.id);
+          const def = outputDef(eid, o.id), full = titleLine(def.title, def.pop), pop = def.pop || 'Not set';
           const noSap = o.vars.filter((v) => v.src.every((s) => s.k === 'shell')).length;
           const mode = ui.vars[o.id] ?? 'closed';
           const shown = mode === 'flag' ? o.vars.filter((v) => v.src.every((s) => s.k === 'shell')) : o.vars;
           const label = o.type === 'Listing' ? 'Listing fields' : 'Statistics';
           const count = o.vars.length + (o.moreText ? Number(o.moreText.split(' ')[0]) : 0);
           return (
-            <section key={o.id} className={'rv-out' + (open ? ' is-open' : '')} aria-label={o.no + ' ' + o.title}>
+            <section key={o.id} className={'rv-out' + (open ? ' is-open' : '')} aria-label={o.no + ' ' + full}>
               <button type="button" className="rv-out__row" aria-expanded={open} onClick={() => onSelect(o.id)}>
                 <i className={'rv-out__st ' + (done ? 'ri-checkbox-circle-fill is-done' : 'ri-checkbox-blank-circle-line')} role="img" aria-label={done ? 'Reviewed' : 'Not reviewed'} />
                 <span className="rv-out__main">
                   <span className="rv-out__no">{o.no}</span>
-                  <span className="rv-out__nm">{o.title}</span>
-                  <span className="rv-out__sm">{o.pop}, {count} {o.type === 'Listing' ? 'fields' : 'variables'}</span>
+                  <span className="rv-out__nm">{full}</span>
+                  <span className="rv-out__sm">{pop}, {count} {o.type === 'Listing' ? 'fields' : 'variables'}</span>
                   <span className="rv-out__sm">SAP {o.popSrc.concat(o.scopeSrc).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</span>
                   {noSap > 0 && <span><Status variant="style1" tone="yellow" textCase="normal">{noSap} variables not in SAP</Status></span>}
                 </span>
@@ -49,9 +52,9 @@ export function SectionOutputs({ eid, ui, outputs, reviewed, readOnly, onSelect,
               </button>
               {open && (
                 <div className="rv-out__det">
-                  <KeyValueRow label="Title" labelWidth={96} wrap>{o.title}</KeyValueRow>
+                  <KeyValueRow label="Title" labelWidth={96} wrap>{def.title}</KeyValueRow>
                   <KeyValueRow label="Analysis population" labelWidth={96} wrap>
-                    <span>{o.pop} <Refs ids={o.popSrc} onJump={onJump} />
+                    <span>{pop} <Refs ids={o.popSrc} onJump={onJump} />
                       <button type="button" className="rv-pref rv-pref--txt" aria-expanded={!!ui.why[o.id]} onClick={() => patchToc(eid, { why: { ...ui.why, [o.id]: !ui.why[o.id] } })}>Why</button></span>
                     {ui.why[o.id] && <span className="rv-out__why">{o.why}</span>}
                   </KeyValueRow>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { Tooltip } from '../Tooltip/Tooltip';
 import { cx } from '../cx';
 import { useEdgeFit } from '../useEdgeFit';
+import { useInertBackground } from '../useInertBackground';
 import { useUid } from '../useControllable';
 import '../Checkbox/Checkbox.css';
 import './PopoverMenu.css';
@@ -93,6 +94,7 @@ export function PopoverMenu({ trigger, items, onSelect, multiple = false, align 
   const root = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   useEdgeFit(menu, open);
+  useInertBackground(open, root);
   const menuId = useUid('wiz-menu');
   const list = normalizeMenuItems(items);
 

@@ -31,10 +31,10 @@ const base = { pop: 'FAS', popSrc: ['P180'], why: WHY_FAS, present: 'By sequence
 const listing = { pop: 'FAS', popSrc: ['P180'], why: WHY_FAS, present: 'Listed by participant', presentSrc: ['P183'] };
 
 export const OUTPUTS: TocOutput[] = [
-  { ...base, id: 'i1', no: '14.1.3.1', title: 'Summary of Demographics — Full Analysis Set', type: 'Table',
+  { ...base, id: 'i1', no: '14.1.3.1', title: 'Summary of Demographics', type: 'Table',
     scope: 'Population and reporting object as defined by this item', scopeSrc: ['P180'],
     vars: ['Age (years)', 'Sex, n (%)', 'If female, of childbearing potential, n(%) (females only)', 'Race, n (%)', 'Ethnicity, n (%)', 'Height (cm)', 'Weight (kg)', 'BMI'].map((n) => V(n, sap('P181'))) },
-  { ...base, id: 'i2', no: '14.1.3.2', title: 'Summary of Other Baseline Characteristics — Full Analysis Set', type: 'Table',
+  { ...base, id: 'i2', no: '14.1.3.2', title: 'Summary of Other Baseline Characteristics', type: 'Table',
     scope: 'Population and reporting object as defined by this item', scopeSrc: ['P180'],
     vars: [
       V('Any past/current medical history?, n (%)', sap('P182')),
@@ -55,10 +55,10 @@ export const OUTPUTS: TocOutput[] = [
       V('T-SPOT', sap('P182')),
       V('Chest PA X-ray', sap('P182')),
     ] },
-  { ...listing, id: 'i3', no: '16.2.3.1', title: 'Listing of Demographics — Full Analysis Set', type: 'Listing', moreText: '8 more fields',
+  { ...listing, id: 'i3', no: '16.2.3.1', title: 'Listing of Demographics', type: 'Listing', moreText: '8 more fields',
     scope: 'Participant inclusion: FAS participants who meet the reporting object of this item; records listed: all applicable records of the demographics listing, including applicable unscheduled visits', scopeSrc: ['P183'],
     vars: ['Screening No.', 'Randomization No.', 'Sequence group', 'Date of birth'].map((n) => V(n, sap('P183'))) },
-  { ...listing, id: 'i4', no: '16.2.3.2', title: 'Listing of Other Baseline Information — Full Analysis Set', type: 'Listing', moreText: '4 more fields',
+  { ...listing, id: 'i4', no: '16.2.3.2', title: 'Listing of Other Baseline Information', type: 'Listing', moreText: '4 more fields',
     scope: 'Participant inclusion: FAS participants who meet the reporting object of this item; records listed: all applicable records of the other baseline information listing, including applicable unscheduled visits', scopeSrc: ['P182', 'P183'],
     vars: ['Screening No.', 'Randomization No.', 'Sequence group', 'Visit/assessment time'].map((n) => V(n, sap('P183'))) },
 ];

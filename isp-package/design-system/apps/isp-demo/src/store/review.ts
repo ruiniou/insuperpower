@@ -22,4 +22,7 @@ const fresh = (): TocUi => ({
 });
 export const tocUi = (eid: string): TocUi => (snaps[eid] ??= fresh());
 export function patchToc(eid: string, p: Partial<TocUi>) { Object.assign(tocUi(eid), p); emit(); }
-export const resetReviewUi = () => { snaps = {}; };
+const resetters: (() => void)[] = [];
+/** 其他 Review 步的界面状态在此登记清空函数，测试与重置时一并清掉 */
+export const onReviewReset = (fn: () => void) => { resetters.push(fn); };
+export const resetReviewUi = () => { snaps = {}; resetters.forEach((fn) => fn()); };

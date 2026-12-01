@@ -4,6 +4,7 @@ import { Chip } from '../Chip/Chip';
 import { Field, FieldBox, resolveFieldState, type FieldSize, type FieldState } from '../Field/Field';
 import { useControllable, useUid } from '../useControllable';
 import { useEdgeFit } from '../useEdgeFit';
+import { useInertBackground } from '../useInertBackground';
 import './Select.css';
 
 export type SelectOption = string | { value: string; label: string; disabled?: boolean };
@@ -62,6 +63,7 @@ export function SelectBase({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   useEdgeFit(listRef, open);
+  useInertBackground(open, rootRef);
 
   const selectedVals = multiple ? (Array.isArray(current) ? current : []) : [];
   const selectedOpt = !multiple ? opts.find((o) => o.value === current) : undefined;

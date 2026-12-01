@@ -5,6 +5,7 @@ import { cx } from '../cx';
 import { Field, type FieldSize } from '../Field/Field';
 import { Search } from '../Search/Search';
 import { useControllable, useUid } from '../useControllable';
+import { useInertBackground } from '../useInertBackground';
 import './MemberSelect.css';
 
 export interface MemberOption {
@@ -59,6 +60,7 @@ export function MemberSelect({
   const fieldInput = useRef<HTMLInputElement>(null);
   const refocusTrigger = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
+  useInertBackground(open, panel, fieldInput);
   const selected = options.find((o) => o.value === current);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

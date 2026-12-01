@@ -176,3 +176,4 @@ export { KeyValueRow } from './KeyValueRow/KeyValueRow';
 export type { KeyValueRowProps } from './KeyValueRow/KeyValueRow';
 export { MemberSelect } from './MemberSelect/MemberSelect';
 export type { MemberSelectProps, MemberOption } from './MemberSelect/MemberSelect';
+export { useInertBackground } from './useInertBackground';

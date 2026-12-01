@@ -1,0 +1,88 @@
+/** Review Shell 步的状态：按 Event 暂存在内存里（与 TOC 步一致，刷新即丢），每个输出一份稿件与撤销栈 */
+import { onReviewReset } from '../../store/review';
+import { emit } from '../../store/store';
+import { SHELL_DOCS, hasShell, outputOf, type PopKey, type ShellDoc } from './shellModel';
+
+export interface ShellHist {
+  doc: ShellDoc;
+  past: ShellDoc[];
+  future: ShellDoc[];
+  /** 正在逐字编辑时的起点；结束编辑时整次记一条撤销 */
+  base: ShellDoc | null;
+  /** 编辑开始前的确认状态，放弃编辑时恢复 */
+  baseValid?: boolean;
+  /** Confirm Content Scope：已确认的版本号；之后有修改即失效 */
+  conf: { rev: number; valid: boolean };
+}
+export type ShellTab = 'points' | 'spec';
+export interface ShellUi {
+  sel: string;
+  open: Record<string, boolean>;
+  outlineOpen: boolean;
+  widths: { outline: number; rt: number };
+  zoom: 0 | 1 | 2;
+  tab: ShellTab;
+  docs: Record<string, ShellHist>;
+}
+
+const LIMIT = 30;
+let snaps: Record<string, ShellUi> = {};
+onReviewReset(() => { snaps = {}; });
+const fresh = (): ShellUi => ({ sel: 'i1', open: { c3: true }, outlineOpen: true, widths: { outline: 220, rt: 420 }, zoom: 1, tab: 'points', docs: {} });
+export const shellUi = (eid: string): ShellUi => (snaps[eid] ??= fresh());
+export function patchShell(eid: string, p: Partial<ShellUi>) { Object.assign(shellUi(eid), p); emit(); }
+
+export function hist(eid: string, id: string): ShellHist | null {
+  if (!hasShell(id)) return null;
+  const u = shellUi(eid);
+  return (u.docs[id] ??= { doc: SHELL_DOCS[id](), past: [], future: [], base: null, conf: { rev: 0, valid: false } });
+}
+const touch = (h: ShellHist) => { h.conf = { ...h.conf, valid: false }; };
+
+/** 一次完整修改：记一条撤销 */
+export function commit(eid: string, id: string, doc: ShellDoc) {
+  const h = hist(eid, id); if (!h) return;
+  h.past = [...h.past, h.base ?? h.doc].slice(-LIMIT); h.base = null; h.doc = doc; h.future = []; touch(h); emit();
+}
+/** 输入过程中：只改稿件，不记撤销 */
+export function live(eid: string, id: string, doc: ShellDoc) {
+  const h = hist(eid, id); if (!h) return;
+  if (!h.base) { h.base = h.doc; h.baseValid = h.conf.valid; }
+  h.doc = doc; touch(h); emit();
+}
+/** 结束一次文字编辑：内容有变化才记一条撤销 */
+export function endLive(eid: string, id: string) {
+  const h = hist(eid, id); if (!h || !h.base) return;
+  if (h.base !== h.doc) { h.past = [...h.past, h.base].slice(-LIMIT); h.future = []; }
+  h.base = null; emit();
+}
+/** 放弃本次文字编辑：回到编辑前，不记撤销 */
+export function cancelLive(eid: string, id: string) {
+  const h = hist(eid, id); if (!h || !h.base) return;
+  h.doc = h.base; h.base = null; h.conf = { ...h.conf, valid: !!h.baseValid }; emit();
+}
+export function undo(eid: string, id: string) {
+  const h = hist(eid, id); if (!h) return;
+  endLive(eid, id);
+  if (!h.past.length) return;
+  h.future = [...h.future, h.doc]; h.doc = h.past[h.past.length - 1]; h.past = h.past.slice(0, -1); touch(h); emit();
+}
+export function redo(eid: string, id: string) {
+  const h = hist(eid, id); if (!h || !h.future.length) return;
+  h.past = [...h.past, h.doc]; h.doc = h.future[h.future.length - 1]; h.future = h.future.slice(0, -1); touch(h); emit();
+}
+export function confirmScope(eid: string, id: string) {
+  const h = hist(eid, id); if (!h) return;
+  endLive(eid, id);
+  h.conf = { rev: h.conf.rev + 1, valid: true }; emit();
+}
+
+/** 输出的标题主文案与分析人群：TOC 与 Shell 读同一份。Shell 稿已打开过则以稿件为准，否则取 TOC 的初始值 */
+export function outputDef(eid: string, id: string): { title: string; pop: PopKey } {
+  const d = snaps[eid]?.docs[id]?.doc;
+  if (d) return { title: d.title, pop: d.pop };
+  const o = outputOf(id);
+  return { title: o?.title ?? '', pop: (o?.pop ?? '') as PopKey };
+}
+/** 本期需要确认的输出（有 Shell 稿的）中尚未确认或确认已过期的 */
+export const unconfirmed = (eid: string) => Object.keys(SHELL_DOCS).filter((id) => !snaps[eid]?.docs[id]?.conf.valid);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Field, FieldBox, IconButton, Switch, type FieldSize, type FieldState } from '@wiz/react';
+import { Button, Field, FieldBox, IconButton, Switch, useInertBackground, type FieldSize, type FieldState } from '@wiz/react';
 import { cx } from '../cx';
 import {
   addMinutes, dateKey, formatDate, formatRange, formatTime, isValidIso, monthGrid, MONTHS, nowIso, pad, parseDateText, parseIso, parseTimeText, segAt, segRange, setSeg, stepTime, systemTimeZone, toIso,
@@ -102,6 +102,7 @@ export function ValidityPicker({ value, onChange, endable = false, defaultEnd = 
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
+  useInertBackground(open, pop, trigger);
 
   const sync = (d: Validity) => setTxt({ sd: formatDate(d.start), ed: d.end ? formatDate(d.end) : '' });
   const openPop = () => {

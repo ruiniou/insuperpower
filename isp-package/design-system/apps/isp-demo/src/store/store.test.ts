@@ -755,12 +755,12 @@ describe('Study Archive、Restore 与归档只读规则（交接单 13）', () =
     expect(chk1.items.find((i) => i.key === 'reviews')?.count).toBe(0);
     expect(chk1.items.find((i) => i.key === 'operations')?.count).toBe(0);
 
-    // STU-002: EVT-003 有 review 节点 -> BLOCK
+    // STU-002: EVT-003（TOC）与 EVT-005（Shell）各有 1 个 review 节点 -> BLOCK
     const chk2 = archiveCheck('STU-002');
     expect(chk2.status).toBe('BLOCK');
     const revItem = chk2.items.find((i) => i.key === 'reviews');
-    expect(revItem?.count).toBe(1);
-    expect(revItem?.sources).toMatchObject([{ eventId: 'EVT-003', count: 1 }]);
+    expect(revItem?.count).toBe(2);
+    expect(revItem?.sources).toMatchObject([{ eventId: 'EVT-003', count: 1 }, { eventId: 'EVT-005', count: 1 }]);
 
     // 动态增加 running 节点
     const e = S.event('EVT-001')!;

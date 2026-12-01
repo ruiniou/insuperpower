@@ -1,0 +1,3 @@
+/* 浮层打开时背景惰性：背景不响应指针（无 Hover / 点击 / 滚轮），只有浮层与其触发器可交互 */
+html.wiz-bg-inert body { pointer-events: none; }
+html.wiz-bg-inert .wiz-floating { pointer-events: auto; }

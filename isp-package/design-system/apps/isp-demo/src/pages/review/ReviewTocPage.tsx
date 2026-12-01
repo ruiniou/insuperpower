@@ -10,6 +10,8 @@ import { ReviewHeader, type LockSpec } from './ReviewHeader';
 import { useReviewNav } from './nav';
 import { SapReader } from './SapReader';
 import { SectionOutputs } from './SectionOutputs';
+import { titleLine } from './shellModel';
+import { outputDef } from './shellStore';
 import { CHAPTERS, OUTPUTS, SAP_FILE, SECTION } from './tocMock';
 import './review.css';
 
@@ -50,7 +52,7 @@ export function ReviewTocPage({ eid }: { eid: string }) {
   const rows = CHAPTERS.map((c) => ({
     c,
     items: c.live
-      ? OUTPUTS.map((o) => ({ key: o.id, no: o.no, title: o.title, reviewed: reviewed(o.id), orphan: false, id: o.id as string | null }))
+      ? OUTPUTS.map((o) => ({ key: o.id, no: o.no, title: titleLine(outputDef(eid, o.id).title, outputDef(eid, o.id).pop), reviewed: reviewed(o.id), orphan: false, id: o.id as string | null }))
       : (c.items ?? []).map((it) => ({ key: it.no, no: it.no, title: it.title, reviewed: !!it.reviewed, orphan: !!it.orphan, id: null as string | null })),
   }));
   const all = rows.flatMap((r) => r.items);

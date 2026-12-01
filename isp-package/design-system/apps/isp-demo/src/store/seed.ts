@@ -170,6 +170,18 @@ export function createSeed(): Database {
     db.audit.push({ id: 'AU-' + String(++db.seq.audit).padStart(4, '0'), studyId, time, actor, action, changes, reason });
   };
   au('STU-001', '2026-08-12T10:05', 'Wang Fang', 'Study created', 'STU-001');
+    // 快捷入口：TOC 已锁定、Shell 待评审，直接进 Shell 编辑器（#/event/EVT-005/review/shell）
+    {
+      id: 'EVT-005', studyId: 'STU-002', name: 'Shell Review Demo', status: 'In progress', owner: 'Zhao Min', goal: '', scope: 'FORMAL', reason: '',
+      adopted: '—', updated: 'Nov 30, 2026', members: 2, wfs: [],
+      refs: { assets: {}, datasets: {} },
+      produced: [],
+      flow: newFlow({
+        ui: { sel: 'shell', edge: null, inputsOpen: false, confirm: null },
+        st: { toc: 'locked', shell: 'review', prodCode: 'empty', qcCode: 'empty', prodResult: 'empty', qcResult: 'empty', pkg: 'empty' },
+        prog: { toc: 24, shell: 24, prodCode: 0, qcCode: 0, prodResult: 0, qcResult: 0, pkg: 0 },
+      }),
+    },
   au('STU-001', '2026-08-14T09:20', 'Wang Fang', 'Study Admin transferred', 'Wang Fang → User Name', 'Wang Fang moves to the Lymphoma program. User Name leads NSCLC statistics.');
   au('STU-001', '2026-09-01T14:30', 'User Name', 'Member added', 'Zhao Min (DM), Wang Fang (VIEW)', 'Data management and sponsor oversight join for the first data cut.');
   au('STU-001', '2026-09-20T11:12', 'User Name', 'Blinding status changed', 'Li Wei: Unspecified → Unblinded', 'Li Wei prepares unblinded safety outputs for the DMC.');

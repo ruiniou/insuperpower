@@ -13,7 +13,7 @@ import { can, DUTIES, session, setDuty, type Duty, hasStudyDeletionAccess } from
 import { toast, useDb } from './store/store';
 import { openDrawer, openModal, ui } from './store/ui';
 import { canSeeAsset } from './store/assetPermissions';
-import { isTocWorkbench } from './pages/review/route';
+import { isReviewWorkbench } from './pages/review/route';
 
 /** 页头面包屑（含 ▾ 同级切换）与页签随路由变化。面包屑不含 Studies（列表入口在 Nav），只有 Studies 列表页自己显示 */
 function useHeader(R: Route): { crumbs: BreadcrumbItem[]; tabs: ReactNode } {
@@ -145,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   /** Review 工作台：Nav 默认收起（页头左侧有展开按钮），用自己的页头，不带 Event 页签 */
-  if (isTocWorkbench(R, R.name === 'event' ? S.workspaceEvent(R.eid) : undefined)) {
+  if (isReviewWorkbench(R, R.name === 'event' ? S.workspaceEvent(R.eid) : undefined)) {
     return (
       <ReviewNavContext.Provider value={{ collapsed: navCollapsed, expand: () => setNavCollapsed(false), copilotOpen: copilot, openCopilot: () => setCopilot(true), closeCopilot: () => setCopilot(false) }}>
         <div className="app app--review">

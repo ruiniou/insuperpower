@@ -1,0 +1,147 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { resetReviewUi } from '../../store/review';
+import { S } from '../../store/selectors';
+import { resetDb } from '../../store/store';
+import { ReviewShellPage } from './ReviewShellPage';
+import { issuesOf, titleLine, typeLabel, withDec } from './shellModel';
+import { hist, outputDef, patchShell } from './shellStore';
+
+const EID = 'EVT-003';
+beforeEach(() => { resetDb(); resetReviewUi(); const e = S.event(EID)!; e.flow.st.toc = 'locked'; e.flow.st.shell = 'review'; });
+const paper = () => document.querySelector('.rv-paper') as HTMLElement;
+const confirmBtn = () => screen.queryByRole('button', { name: /Confirm Content Scope/ });
+const lockBtn = () => screen.getByRole('button', { name: /Lock \+ Approve/ });
+
+describe('标题拼接（3.4）', () => {
+  it('Section 14 的 Listing 显示为 Table；人群为空时括号一并省略', () => {
+    expect(typeLabel('14.2.1', 'Listing')).toBe('Table');
+    expect(typeLabel('16.2.3.1', 'Listing')).toBe('Listing');
+    expect(titleLine('Summary of Demographics', 'FAS')).toBe('Summary of Demographics (Full Analysis Set)');
+    expect(titleLine('Summary of Demographics', '')).toBe('Summary of Demographics');
+  });
+  it('小数位占位按位加减', () => {
+    expect(withDec('xx.x (xx.xx)', 1)).toBe('xx.xx (xx.xxx)');
+    expect(withDec('xx.x', -1)).toBe('xx');
+  });
+});
+
+describe('Shell 编辑器', () => {
+  it('有 Review points 时 Confirm Content Scope 仍可点，旁边提示剩余数量（3.2）', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const n = issuesOf(hist(EID, 'i1')!.doc).length;
+    expect(n).toBeGreaterThan(0);
+    expect(screen.getByText(`${n} review points left`)).toBeTruthy();
+    expect((confirmBtn() as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(confirmBtn()!);
+    expect(confirmBtn()).toBeNull();
+    expect(screen.getByText('Confirmed version 1')).toBeTruthy();
+  });
+
+  it('Lock 只要求每张 Shell 已确认，Review points 不阻塞；确认后再改需重新确认', () => {
+    render(<ReviewShellPage eid={EID} />);
+    expect(lockBtn().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(confirmBtn()!);
+    act(() => patchShell(EID, { sel: 'i3' }));
+    fireEvent.click(confirmBtn()!);
+    expect(lockBtn().getAttribute('aria-disabled')).toBeNull();
+    // 改动后确认失效
+    fireEvent.click(within(paper()).getByText('S001'));
+    fireEvent.click(within(paper()).getByText('S001'));
+    const input = screen.getByRole('textbox', { name: /Screening No\./ });
+    fireEvent.change(input, { target: { value: 'S009' } });
+    fireEvent.blur(input);
+    expect(screen.getByText('Confirmed version 1 is outdated')).toBeTruthy();
+    expect(lockBtn().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('单元格可改，一次编辑只记一条撤销（3.1、3.7）', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const row = document.getElementById('row-g-q1-l1')!;
+    fireEvent.click(row);
+    fireEvent.click(within(row).getAllByText('xx.x (xx.xx)')[0]);
+    const input = screen.getByRole('textbox', { name: /Mean \(SD\), Sequence 1/ });
+    fireEvent.change(input, { target: { value: 'x' } });
+    fireEvent.change(input, { target: { value: 'xx.x (xx.x)' } });
+    fireEvent.blur(input);
+    expect(within(row).getByText('xx.x (xx.x)')).toBeTruthy();
+    expect(hist(EID, 'i1')!.past.length).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(within(row).queryByText('xx.x (xx.x)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(within(row).getByText('xx.x (xx.x)')).toBeTruthy();
+  });
+
+  it('题名与人群与 TOC 共用；人群改为 None 后标题省略括号，并提示核对结果', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const tt = document.querySelector('.rv-paper__tt') as HTMLElement;
+    fireEvent.click(tt);
+    fireEvent.click(tt);
+    const input = screen.getByRole('textbox', { name: 'Output title' });
+    fireEvent.change(input, { target: { value: 'Demographics' } });
+    fireEvent.blur(input);
+    expect(outputDef(EID, 'i1').title).toBe('Demographics');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revise analysis population' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Per sponsor' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply revision' }));
+    expect(outputDef(EID, 'i1')).toEqual({ title: 'Demographics', pop: '' });
+    expect(within(tt).getByText('Demographics')).toBeTruthy();
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Results')).toBe(true);
+  });
+
+  it('行菜单：在下方插入行并进入编辑，删除整块', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const row = document.getElementById('row-g-q2')!;
+    fireEvent.click(row);
+    fireEvent.click(within(row).getByRole('button', { name: /Row actions/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Insert row below' }));
+    expect(screen.getByRole('textbox', { name: 'Row label' })).toBeTruthy();
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Row label' }));
+
+    const age = document.getElementById('row-g-q1')!;
+    fireEvent.click(age);
+    fireEvent.click(within(age).getByRole('button', { name: /Row actions/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete block' }));
+    expect(document.getElementById('row-g-q1')).toBeNull();
+    expect(document.getElementById('row-g-q1-l0')).toBeNull();
+    // 缺块成为可定位、可恢复的 Review point
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.id === 'add-q1')).toBe(true);
+  });
+
+  it('编辑框：必填项清空时报错，失焦恢复原值且不记撤销；Esc 放弃本次编辑', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const row = document.getElementById('row-g-q2')!;
+    fireEvent.click(row);
+    fireEvent.click(within(row).getByText('Sex, n (%)'));
+    let input = screen.getByRole('textbox', { name: 'Row label' });
+    fireEvent.change(input, { target: { value: ' ' } });
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toBe('Enter a row label');
+    fireEvent.blur(input);
+    expect(within(row).getByText('Sex, n (%)')).toBeTruthy();
+    expect(hist(EID, 'i1')!.past.length).toBe(0);
+
+    fireEvent.click(within(row).getByText('Sex, n (%)'));
+    input = screen.getByRole('textbox', { name: 'Row label' });
+    fireEvent.change(input, { target: { value: 'Gender' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(within(row).getByText('Sex, n (%)')).toBeTruthy();
+  });
+
+  it('Output spec 页签一次展示人群、记录范围、方法与来源', () => {
+    render(<ReviewShellPage eid={EID} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Output spec' }));
+    ['Population', 'Inclusion & records returned', 'Method', 'Source'].forEach((k) => expect(screen.getByText(k)).toBeTruthy());
+    expect(screen.getByText('Full Analysis Set')).toBeTruthy();
+  });
+
+  it('Shell 已锁定时只读：不显示 Confirm 与行手柄', () => {
+    S.event(EID)!.flow.st.shell = 'locked';
+    render(<ReviewShellPage eid={EID} />);
+    expect(confirmBtn()).toBeNull();
+    const row = document.getElementById('row-g-q1')!;
+    fireEvent.click(row);
+    expect(within(row).queryByRole('button', { name: /Row actions/ })).toBeNull();
+  });
+});
