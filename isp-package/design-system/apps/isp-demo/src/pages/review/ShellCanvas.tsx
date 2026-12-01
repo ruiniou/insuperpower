@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { Button, IconButton, PanelHead, PopoverMenu, type PopoverMenuItem } from '@wiz/react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Button, IconButton, OUTLINE_KIND_ICON, PanelHead, PopoverMenu, ZoomControl, type PopoverMenuItem } from '@wiz/react';
 import { cellText, dispLabel, popName, hasDecimals, moveRows, stepDec, titleLine, typeLabel, type Issue, type SCol, type SFoot, type SRow, type ShellDoc } from './shellModel';
 import type { ShellHist } from './shellStore';
 import type { TocOutput } from './tocMock';
@@ -44,16 +44,23 @@ function Fld({ value, label, required, onChange, ed }: { value: string; label: s
     <span className={'rv-fld' + (error ? ' is-error' : '')} onClick={stop}>
       <textarea ref={ref} rows={1} className="rv-fld__in" aria-label={label} aria-invalid={!!error || undefined} aria-describedby={error ? 'rv-fld-err' : undefined}
         value={value} onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))} onKeyDown={key} onBlur={() => finish(!!error)} />
-      {error && <span className="rv-fld__err" id="rv-fld-err" role="alert">{error}</span>}
+      {error && <span className="rv-fld__err wiz-text-caption" id="rv-fld-err" role="alert">{error}</span>}
     </span>
   );
 }
 
-/** 行、列手柄：悬停或选中时出现；打开菜单即选中该对象 */
-function Handle({ label, items, onOpen }: { label: string; items: PopoverMenuItem[]; onOpen: () => void }) {
+/** 行、列手柄（参考 Notion）：悬停行或列时出现在行左侧 / 列头顶边；点击即选中整行 / 整列（蓝框）并打开菜单 */
+function Handle({ axis, label, items, on, onOpen }: { axis: 'row' | 'col'; label: string; items: PopoverMenuItem[]; on: boolean; onOpen: () => void }) {
+  const [open, setOpen] = useState(false);
+  const grip = (
+    <button type="button" className={'rv-grip rv-grip--' + axis + (on || open ? ' is-on' : '')} aria-label={label}>
+      <i className="ri-draggable" aria-hidden="true" />
+    </button>
+  );
   return (
-    <span className="rv-sh__handle" onClick={stop}>
-      <PopoverMenu width={180} onOpenChange={(o) => o && onOpen()} trigger={<IconButton size="small" color="grey" icon="ri-more-2-fill" aria-label={label} title="Actions" />} items={items} />
+    <span className={'rv-sh__handle rv-sh__handle--' + axis + (open ? ' is-open' : '')} onClick={stop}>
+      <PopoverMenu width={200} open={open} onOpenChange={(o) => { setOpen(o); if (o) onOpen(); }} items={items}
+        trigger={grip} />
     </span>
   );
 }
@@ -68,7 +75,7 @@ interface Props {
   onConfirm: () => void;
 }
 
-/** Shell 画布：页头（确认状态、缩放、Confirm Content Scope）+ 编辑工具条 + 纸面 */
+/** Shell 画布：页头（编号、确认状态、Confirm Scope）+ 编辑工具条（含缩放）+ 纸面 */
 export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConfirm }: Props) {
   const { doc, h, out, readOnly, sel, editing } = ed;
   const { rows, cols, foots } = doc;
@@ -80,7 +87,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
 
   // ---- 确认状态 ----
   const { rev, valid } = h.conf;
-  const confText = valid ? 'Confirmed version ' + rev : rev > 0 ? `Confirmed version ${rev} is outdated` : '';
+  const confText = valid ? 'Confirmed v' + rev : '';
 
   // ---- 工具条：作用于选中行 ----
   const fmtRow = (patch: Partial<SRow>) => { if (selRow) ed.commit({ ...doc, rows: rows.map((x) => (x.id === selRow.id ? { ...x, ...patch } : x)) }, selRow.id); };
@@ -107,6 +114,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
       <span className="rv-sh__sep" aria-hidden="true" />
       {tb('rv-ic-dec rv-ic-dec--less', 'Decrease decimals', () => dec(-1), noDec || (selRow?.dec ?? 0) <= -1)}
       {tb('rv-ic-dec rv-ic-dec--more', 'Increase decimals', () => dec(1), noRow || listing || selRow?.kind === 'group' || (selRow?.dec ?? 0) >= 2)}
+      <ZoomControl className="rv-sh__zoom" value={String(zoom)} onChange={(v) => setZoom(Number(v) as 0 | 1 | 2)}
+        options={ZOOM.map((label, i) => ({ label, value: String(i) }))} />
     </div>
   );
 
@@ -131,11 +140,11 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     };
     const del = () => ed.commit({ ...doc, rows: r.kind === 'group' ? rows.filter((x) => x.id !== r.id && x.of !== r.id) : rows.filter((x) => x.id !== r.id) }, null);
     return [
-      { label: 'Move up', disabled: !up, onClick: () => up && ed.commit({ ...doc, rows: up }, r.id) },
-      { label: 'Move down', disabled: !down, onClick: () => down && ed.commit({ ...doc, rows: down }, r.id) },
-      { label: 'Insert row below', onClick: insert },
-      { label: 'Duplicate row', onClick: dup },
-      { label: r.kind === 'group' ? 'Delete block' : 'Delete row', danger: true, onClick: del },
+      { label: 'Move up', icon: 'ri-arrow-up-s-line', disabled: !up, onClick: () => up && ed.commit({ ...doc, rows: up }, r.id) },
+      { label: 'Move down', icon: 'ri-arrow-down-s-line', disabled: !down, onClick: () => down && ed.commit({ ...doc, rows: down }, r.id) },
+      { label: 'Insert row below', icon: 'ri-insert-row-bottom', onClick: insert },
+      { label: 'Duplicate row', icon: 'ri-file-copy-line', onClick: dup },
+      { label: r.kind === 'group' ? 'Delete block' : 'Delete row', icon: 'ri-delete-bin-line', danger: true, onClick: del },
     ];
   };
   const setCell = (r: SRow, c: SCol, v: string) => ed.live({ ...doc, rows: rows.map((x) => (x.id === r.id ? { ...x, vals: { ...x.vals, [c.id]: v } } : x)) });
@@ -148,33 +157,54 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     const at = cols.indexOf(c) + 1;
     const add = (nc: SCol) => ed.commit({ ...doc, cols: [...cols.slice(0, at), nc, ...cols.slice(at)] }, 'col:' + nc.id);
     return [
-      { label: 'Insert column to the right', onClick: () => add({ id: ed.newId('c'), label: 'New column', kind: listing ? 'field' : 'arm', basis: 'human', reason: 'Manually added' }) },
-      { label: 'Duplicate column', onClick: () => {
+      { label: 'Insert column to the right', icon: 'ri-insert-column-right', onClick: () => add({ id: ed.newId('c'), label: 'New column', kind: listing ? 'field' : 'arm', basis: 'human', reason: 'Manually added' }) },
+      { label: 'Duplicate column', icon: 'ri-file-copy-line', onClick: () => {
         const nc: SCol = { ...c, id: ed.newId('c'), label: c.label + ' (copy)', kind: c.kind === 'total' ? 'arm' : c.kind, basis: 'human', reason: 'Copied from ' + c.label };
         const copyVals = rows.map((r) => (r.vals && c.id in r.vals ? { ...r, vals: { ...r.vals, [nc.id]: r.vals[c.id] } } : r));
         ed.commit({ ...doc, cols: [...cols.slice(0, at), nc, ...cols.slice(at)], rows: copyVals }, 'col:' + nc.id);
       } },
-      { label: 'Delete column', danger: true, disabled: cols.length <= 1, disabledReason: 'An output needs at least one column', onClick: () => ed.commit({ ...doc, cols: cols.filter((x) => x.id !== c.id), foots: foots.map((f) => (f.scope === c.id ? { ...f, scope: 'all' } : f)) }, null) },
+      { label: 'Delete column', icon: 'ri-delete-bin-line', danger: true, disabled: cols.length <= 1, disabledReason: 'An output needs at least one column', onClick: () => ed.commit({ ...doc, cols: cols.filter((x) => x.id !== c.id), foots: foots.map((f) => (f.scope === c.id ? { ...f, scope: 'all' } : f)) }, null) },
     ];
   };
 
   const titleSel = sel === 'title';
+
+  /** 整行 / 整列选中框：按实际排版量出位置，叠在纸面上，不改变布局 */
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const paper = paperRef.current;
+    const measure = () => {
+      let next: typeof frame = null;
+      if (paper && sel) {
+        const base = paper.getBoundingClientRect();
+        const box = (a: DOMRect, b: DOMRect) => ({ top: a.top - base.top, left: a.left - base.left, width: a.width, height: b.bottom - a.top });
+        if (sel.startsWith('col:')) {
+          const hc = paper.querySelector<HTMLElement>(`[data-col="${sel.slice(4)}"]`);
+          const rowsEl = paper.querySelectorAll<HTMLElement>('.rv-paper__row'), last = rowsEl[rowsEl.length - 1] ?? hc;
+          if (hc && last) { const h = hc.getBoundingClientRect(); next = { ...box(h, last.getBoundingClientRect()), left: h.left - base.left, width: h.width }; }
+        } else {
+          const row = paper.querySelector<HTMLElement>(`#row-${CSS.escape(sel)}`);
+          if (row) { const r = row.getBoundingClientRect(); next = box(r, r); }
+        }
+      }
+      setFrame((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
+    };
+    measure();
+    if (!paper || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(paper);
+    return () => ro.disconnect();
+  });
   return (
     <section className="rv-sh" id="shell-main" aria-label="Shell">
-      <PanelHead leading={leading} icon="ri-table-line" iconLabel="Shell" title={`${typeLabel(out.no, out.type)} ${out.no}`} meta={confText || undefined} toolbar={toolbar}
-        actions={<>
-          <span className="rv-sh__zoom">
-            <IconButton size="medium" icon="ri-zoom-out-line" aria-label="Zoom out" title="Zoom out" disabled={zoom === 0} onClick={() => setZoom((zoom - 1) as 0 | 1)} />
-            <span className="rv-sh__zv" aria-live="polite">{ZOOM[zoom]}</span>
-            <IconButton size="medium" icon="ri-zoom-in-line" aria-label="Zoom in" title="Zoom in" disabled={zoom === 2} onClick={() => setZoom((zoom + 1) as 1 | 2)} />
-          </span>
-          {canEdit && !valid && <>
-            {nIssue > 0 && <span className="rv-sh__left">{nIssue} review {nIssue === 1 ? 'point' : 'points'} left</span>}
-            <Button variant={nIssue > 0 ? 'secondary' : 'primary'} leftIcon="ri-check-line" onClick={onConfirm}>Confirm Content Scope</Button>
-          </>}
-        </>} />
+      <PanelHead leading={leading} icon={OUTLINE_KIND_ICON[typeLabel(out.no, out.type) === 'Listing' ? 'listing' : 'table']} title={`${typeLabel(out.no, out.type)} ${out.no}`} meta={confText || undefined} toolbar={toolbar}
+        actions={canEdit && !valid ? <>
+          <Button variant={nIssue > 0 ? 'secondary' : 'primary'} leftIcon="ri-check-line" onClick={onConfirm}>Confirm Scope</Button>
+        </> : undefined} />
       <div className="rv-sh__desk" onClick={() => ed.select(null)}>
-        <div className={'rv-paper is-z' + zoom + (listing ? ' is-listing' : '')} onClick={stop}>
+        <div ref={paperRef} className={'rv-paper is-z' + zoom + (listing ? ' is-listing' : '')} onClick={stop}>
+          {frame && <div className="rv-paper__frame" aria-hidden="true" style={frame} />}
           {/* 标题：类型与编号由 TOC 维护，只读；题名可改；人群独立维护，为空时连同括号省略 */}
           <div className={'rv-paper__tt rv-nd' + (titleSel ? ' is-sel' : '') + (issueNodes.has('title') ? ' is-issue' : '')}
             onClick={() => { if (titleSel && canEdit && editing !== 'title') ed.startEdit('title'); else ed.select('title', ['P180']); }}>
@@ -189,8 +219,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             {cols.map((c) => {
               const nid = 'col:' + c.id, on = sel === nid, ed1 = editing === nid, sup = supOf(c.id);
               return (
-                <div key={c.id} className={'rv-paper__hc' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !ed1) ed.startEdit(nid); else if (!on) ed.select(nid, c.basis === 'human' ? [] : [listing ? 'P183' : 'P180']); }}>
-                  {canEdit && !ed1 && <Handle label={'Column actions for ' + c.label} items={colMenu(c)} onOpen={() => ed.select(nid)} />}
+                <div key={c.id} data-col={c.id} className={'rv-paper__hc' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !ed1) ed.startEdit(nid); else if (!on) ed.select(nid, c.basis === 'human' ? [] : [listing ? 'P183' : 'P180']); }}>
+                  {canEdit && !ed1 && <Handle axis="col" label={'Column actions for ' + c.label} items={colMenu(c)} on={on} onOpen={() => ed.select(nid)} />}
                   {ed1
                     ? <Fld ed={ed} value={c.label} label="Column title" required="Enter a column title" onChange={(v) => ed.live({ ...doc, cols: cols.map((x) => (x.id === c.id ? { ...x, label: v } : x)) })} />
                     : <span>{c.label}{sup && <sup>{sup}</sup>}{c.kind !== 'field' && <><br />(N=xx)</>}</span>}
@@ -205,7 +235,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             const sup = supOf(r.id);
             return (
               <div key={r.id} id={'row-' + r.id} className={cls} onClick={() => pickRow(r)}>
-                {canEdit && !(editing === r.id || editing?.startsWith(`cell:${r.id}:`)) && <Handle label={'Row actions for ' + (r.label || 'record')} items={rowMenu(r)} onOpen={() => ed.select(r.id)} />}
+                {canEdit && !(editing === r.id || editing?.startsWith(`cell:${r.id}:`)) && <Handle axis="row" label={'Row actions for ' + (r.label || 'record')} items={rowMenu(r)} on={on} onOpen={() => ed.select(r.id)} />}
                 {!listing && (
                   <span className="rv-paper__lb" style={{ paddingLeft: `calc(${r.kind === 'group' ? 0 : 1} * var(--rv-indent) + ${r.indent ?? 0} * var(--rv-indent))` }}
                     onClick={(e) => { if (on && canEdit && !labelEd) { stop(e); ed.startEdit(r.id); } }}>

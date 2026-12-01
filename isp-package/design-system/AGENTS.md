@@ -32,10 +32,18 @@
 
 ## 规则
 
-- Token 前缀是 `--wiz-*`：`--wiz-color-*`、`--wiz-spacing-*`、`--wiz-radius-*`、`--wiz-shadow-*`、`--wiz-text-*`、`--wiz-font-*`，色阶为 `--wiz-brand-*`、`--wiz-blue-*` 等。文本样式用 `.wiz-text-*` 类。不写色值、字号、圆角字面量；边界测试会检查。
+- Token 前缀是 `--wiz-*`：`--wiz-color-*`、`--wiz-spacing-*`、`--wiz-radius-*`、`--wiz-shadow-*`、`--wiz-text-*`、`--wiz-font-*`，色阶为 `--wiz-brand-*`、`--wiz-blue-*` 等。文本样式用 `.wiz-text-*` 类。行高：单行控件与标签用 `.wiz-text-*` 自带的 normal；会折行的正文和说明（面板段落、键值、提示）用 `--wiz-font-line-height-relaxed`（1.5），否则字一多就显得拥挤。不写色值、字号、圆角字面量；边界测试会检查。
 - 暗色：根节点加 `[data-theme='dark']`，组件不单独写暗色。
 - ISP 独有组件放 `packages/isp`，通用组件放 `packages/react`。按下方规则选型。
 - 样式覆盖用组件暴露的 className 与 CSS 变量钩子，不要靠调用方覆盖组件内部形状。
+- 图标按钮尺寸按"控制什么、和谁同排"选，不按位置随手定：
+  | 尺寸 | 用于 | 例子 |
+  |---|---|---|
+  | 32（`IconButton size="compact"`，图标 16） | 页面级操作，与 32 高的 Button / Search / Dropdown 同排 | 页头 More、Open Copilot、Back to Studies，列表工具栏，表单行里与 32 高输入框并排的删除行 |
+  | 28（`size="medium"` / `CloseButton`，图标 20） | 容器级操作：关闭、返回、收起整个面板或浮层，放在 48 高的容器头部 | PanelHead、Drawer、Copilot 面板、Modal 标题栏、Snackbar 的 Close / Back / Open Outline |
+  | 24（`size="small"`，图标 16） | 内容内的对象级、行级操作与密集工具条 | 编辑器工具条、表格 / 列表行操作、文件 chip 移除、日期面板翻页、行列手柄菜单 |
+- 箭头图标一律用无横线的 chevron 版本（`ri-arrow-left-s-line`、`ri-arrow-right-s-line`、`ri-arrow-up-s-line`、`ri-arrow-down-s-line`、），不用带横线的 `ri-arrow-*-line`（含返回、上移下移、步骤分隔）。用户明确要求的个例除外。不在此列：撤销 / 重做（`ri-arrow-go-*`）、排序（`ri-sort-*`，含 Table 未排序列的 `ri-arrow-up-down-line`）、PromptInput 发送按钮（`ri-arrow-up-line`）、跳转到另一页面的外跳入口（`ri-arrow-right-up-line`，如 TOC 的 Open Shell）。
+- 图标按钮颜色统一：ghost `IconButton` 与 `CloseButton` 默认 `--wiz-color-text-secondary`，悬停出 `--wiz-alpha-black-8` 底色并加深为 `--wiz-color-text-primary`；不再用 `color` 属性区分黑灰（两档同色，仅为兼容保留）。彩色 Logo 图标不受此限。
 - 图标：Remix（`ri-*-line` 为默认），纯图标按钮必须有 `aria-label`，并有 Tooltip 说明功能名称（`IconButton` 默认取 `title` / `aria-label`，位置与时延按 Atlas：下方 2px、水平居中、150ms，放不下自动翻转或平移，单行不换行；文案只写简短功能名称，如 More，不带对象；菜单 / 下拉展开时入口保持 Hovered 态，此时不出现 Tooltip）；业务/法规类操作的图标必须带文本标签。
 - 选有效期（开始必填、结束可选，精确到分钟）用 `@wiz/isp` 的 `ValidityPicker`：欧美格式 `9:00 am, 09/10/2026`，值为本地 ISO 串 `YYYY-MM-DDTHH:mm`，加 `endable` 出现 End time 开关；显示用 `formatRange`（同天 `9:00 am → 10:00 am, 09/10/2026`，无结束只写开始）；时区由系统判定并标明。不得用文本框手填日期。列表页按时间范围筛选也用它（`endable` 加 `clearable`，空值即不限，区间 [开始, 结束)）。
 - 弹出层（下拉、菜单、Tooltip、Popover）必须做边缘检测：下方放不下时按空间翻到上方，仍放不下限制最大高度并内部滚动，左右越界整体平移，离视口边缘 4px。组件库已内置（`useEdgeFit`、`Tooltip`）；自绘弹出层必须复用，不得依赖父容器不裁切或页面位置够用。点击打开的浮层（菜单、下拉、选择面板、日期面板）打开期间背景惰性：背景无 Hover、不可点击、滚轮不滚动背景，点背景只关闭浮层；组件库已内置（`useInertBackground`，PopoverMenu / Dropdown、Select / MultiSelect、MemberSelect、ValidityPicker），自绘浮层必须调用。悬停打开的浮层（Tooltip、Breadcrumb 同级切换）不适用。

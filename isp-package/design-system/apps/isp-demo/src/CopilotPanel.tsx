@@ -95,7 +95,7 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
         <span className="app-cop__acts">
           <IconButton size="compact" color="grey" icon="ri-chat-new-line" aria-label="New chat" title="New chat"
             onClick={() => reset([{ id: 'new', type: 'assistant-text', props: { children: 'New conversation. Ask about what is on this page.' } }])} />
-          <IconButton size="compact" color="grey" icon="ri-close-line" aria-label="Close Copilot" title="Close Copilot" onClick={onClose} />
+          <IconButton size="medium" icon="ri-close-line" aria-label="Close Copilot" title="Close Copilot" onClick={onClose} />
         </span>
       </header>
       <ChatStream className="app-cop__stream" messages={messages}

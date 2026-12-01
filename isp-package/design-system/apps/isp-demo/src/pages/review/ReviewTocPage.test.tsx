@@ -62,7 +62,7 @@ describe('Review TOC 页', () => {
     expect(screen.getByText('4 / 4 Reviewed')).toBeInTheDocument();
     expect(lockBtn()).not.toHaveAttribute('aria-disabled');
     fireEvent.click(lockBtn());
-    const pop = screen.getByRole('dialog', { name: 'Lock + Approve TOC' });
+    const pop = screen.getByRole('dialog', { name: 'Lock + Approve' });
     expect(pop).toHaveTextContent('Locks the TOC and makes it read-only. Shell generation starts next.');
     act(() => { fireEvent.click(within(pop).getByRole('button', { name: 'Lock + Approve' })); });
     expect(getDb().events.find((x) => x.id === 'EVT-003')!.flow.st.toc).toBe('locked');

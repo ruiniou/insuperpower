@@ -17,9 +17,9 @@ export interface ShellHist {
 export type ShellTab = 'points' | 'spec';
 export interface ShellUi {
   sel: string;
-  open: Record<string, boolean>;
   outlineOpen: boolean;
-  widths: { outline: number; rt: number };
+  /** split：依据面板上半区（Review points / 选中对象）的高度，下半区为 SAP 原文 */
+  widths: { outline: number; rt: number; split: number };
   zoom: 0 | 1 | 2;
   tab: ShellTab;
   docs: Record<string, ShellHist>;
@@ -28,7 +28,7 @@ export interface ShellUi {
 const LIMIT = 30;
 let snaps: Record<string, ShellUi> = {};
 onReviewReset(() => { snaps = {}; });
-const fresh = (): ShellUi => ({ sel: 'i1', open: { c3: true }, outlineOpen: true, widths: { outline: 220, rt: 420 }, zoom: 1, tab: 'points', docs: {} });
+const fresh = (): ShellUi => ({ sel: 'i1', outlineOpen: true, widths: { outline: 220, rt: 420, split: 360 }, zoom: 1, tab: 'points', docs: {} });
 export const shellUi = (eid: string): ShellUi => (snaps[eid] ??= fresh());
 export function patchShell(eid: string, p: Partial<ShellUi>) { Object.assign(shellUi(eid), p); emit(); }
 

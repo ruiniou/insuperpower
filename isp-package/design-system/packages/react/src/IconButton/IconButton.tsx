@@ -11,7 +11,7 @@ export type IconButtonVariant = 'ghost' | 'outline' | 'primary';
 /** small 24 · medium 28 · compact 32（图标 16，与 32 高工具栏控件同轴）· big 36 · large 40（outline 固定 32，忽略 size） */
 export type IconButtonSize = 'small' | 'medium' | 'compact' | 'big' | 'large';
 export type IconButtonShape = 'rectangle' | 'circle';
-/** ghost 图标色：black = Main Grey，grey = Grey 80 */
+/** ghost 图标色：两档均为 --wiz-color-text-secondary（全局规则统一，保留属性兼容旧调用） */
 export type IconButtonColor = 'black' | 'grey';
 /** hover 为强制显示悬停样式（真实悬停同效）；disable 等价 disabled */
 export type IconButtonStatus = 'default' | 'hover' | 'disable';

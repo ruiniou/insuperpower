@@ -1,0 +1,11 @@
+/* 缩放复合控件（移植自 Atlas）：外框高 24，与 IconButton small 同轴；内部按钮 20 高 */
+.wiz-zoom { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 24px; box-sizing: border-box; padding: 1px; border: 1px solid var(--wiz-color-border-subtle); border-radius: var(--wiz-radius-xs); background: var(--wiz-main-white); user-select: none; }
+.wiz-zoom__step, .wiz-zoom__level { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 20px; margin: 0; border: 0; border-radius: var(--wiz-radius-xs); background: transparent; color: var(--wiz-grey-90); cursor: pointer; transition: background-color 0.15s; }
+.wiz-zoom__step { width: 20px; padding: 0; font-size: 16px; line-height: 1; color: var(--wiz-grey-80); }
+.wiz-zoom__level { min-width: 44px; padding: 0 var(--wiz-spacing-xs-sm); white-space: nowrap; }
+.wiz-zoom__step:hover:not(:disabled), .wiz-zoom__level:hover { background: var(--wiz-alpha-black-8); color: var(--wiz-grey-90); }
+[aria-expanded='true'] > .wiz-zoom__level { background: var(--wiz-alpha-black-8); }
+.wiz-zoom__step:disabled { color: var(--wiz-grey-50); cursor: not-allowed; }
+.wiz-zoom__step:focus-visible, .wiz-zoom__level:focus-visible { outline: 2px solid var(--wiz-brand-blue-70); outline-offset: -2px; }
+.wiz-zoom.is-disabled .wiz-zoom__level { color: var(--wiz-grey-60); cursor: not-allowed; }
+.wiz-zoom__menu { display: inline-flex; }

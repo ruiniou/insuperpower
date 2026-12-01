@@ -7,7 +7,9 @@
 .wiz-tab:focus-visible { outline: 2px solid var(--wiz-brand-blue-70); outline-offset: -2px; }
 .wiz-tab.is-selected { color: var(--wiz-brand-blue-70); }
 .wiz-tab--style-a.is-selected { background: var(--wiz-main-white); box-shadow: var(--wiz-shadow-button); }
-.wiz-tab--style-b.is-selected { background: var(--wiz-alpha-black-8); }
+/* style-b 为面板内的轻量页签：正文字号，常态 regular、选中 medium */
+.wiz-tab--style-b { font-family: var(--wiz-text-body-2-family); font-size: var(--wiz-text-body-2-size); letter-spacing: var(--wiz-text-body-2-letter-spacing); font-weight: var(--wiz-font-weight-regular); }
+.wiz-tab--style-b.is-selected { background: var(--wiz-alpha-black-8); font-weight: var(--wiz-font-weight-medium); }
 /* Underline：交付包原型 .tabs / .tab —— 通栏 1px 底线，间距 24，选中蓝字 500 + 2px 蓝色下划线 */
 .wiz-tabs--underline { display: flex; width: 100%; height: 40px; padding: var(--wiz-tabs-padding, 0); gap: var(--wiz-spacing-xl); border-bottom: 1px solid var(--wiz-grey-40); }
 .wiz-tab--underline { padding: 0; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-family: var(--wiz-text-body-1-family); font-size: var(--wiz-text-body-2-size); font-weight: var(--wiz-font-weight-regular); color: var(--wiz-grey-80); }

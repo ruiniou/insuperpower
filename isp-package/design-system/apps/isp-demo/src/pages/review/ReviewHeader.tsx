@@ -60,7 +60,6 @@ export function ReviewHeader({ e, step, lock }: { e: EventRec; step: ReviewStep;
     { value: 'code', label: 'Code', icon: 'ri-code-s-slash-line', locked: st.prodCode === 'locked' && st.qcCode === 'locked' },
   ];
   const notReady = !!lock.why && !lock.locked;
-  const what = 'Lock + Approve ' + ({ toc: 'TOC', shell: 'Shell', code: 'Code' } as const)[step];
   const click = () => { if (lock.locked) return; setPop(lock.why ? 'why' : 'confirm'); };
   return (
     <header className="rv-hdr">
@@ -75,9 +74,9 @@ export function ReviewHeader({ e, step, lock }: { e: EventRec; step: ReviewStep;
           <Button variant="primary" status={lock.locked ? 'disable' : 'default'} className={notReady ? 'is-disabled rv-lock__btn' : undefined}
             aria-disabled={notReady || undefined} title={lock.locked ? 'Locked' : lock.why || undefined} onClick={click}>Lock + Approve</Button>
           {pop === 'confirm' && (
-            <Popover variant="confirm" arrow="up" arrowOffset={254} title={what} className="rv-lock__pop"
+            <Popover variant="confirm" arrow="up" arrowOffset={254} title="Lock + Approve" className="rv-lock__pop"
               footer={<><Button variant="link" onClick={() => setPop(null)}>Cancel</Button><Button variant="primary" autoFocus onClick={() => { setPop(null); lock.onConfirm(); }}>Lock + Approve</Button></>}>
-              <b>{what}</b><span>{lock.text}</span>
+              <b>Lock + Approve</b><span>{lock.text}</span>
             </Popover>
           )}
           {pop === 'why' && (

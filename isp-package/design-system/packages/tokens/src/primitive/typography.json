@@ -25,6 +25,10 @@
       "$type": "string",
       "normal": {
         "$value": "normal"
+      },
+      "relaxed": {
+        "$description": "多行正文与说明文字（面板内的段落、键值、提示）；单行控件仍用 normal",
+        "$value": "1.5"
       }
     }
   },

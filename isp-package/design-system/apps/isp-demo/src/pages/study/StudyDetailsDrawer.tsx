@@ -39,7 +39,7 @@ export function StudyDetailsDrawer({ id }: { id: string }) {
         <span className="sd__title">Study details<span className="sd__sub">{s.id}</span></span>
         <span className="sd__acts">
           {editable && !editing && <Button size="small" leftIcon="ri-edit-line" onClick={start}>Edit</Button>}
-          <IconButton icon="ri-close-line" size="small" aria-label="Close" onClick={() => openDrawer(null)} />
+          <IconButton icon="ri-close-line" size="medium" aria-label="Close" onClick={() => openDrawer(null)} />
         </span>
       </div>
       <div className="sd__body">

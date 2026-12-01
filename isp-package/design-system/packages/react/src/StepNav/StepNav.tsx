@@ -27,7 +27,7 @@ export function StepNav({ items, value, onChange, className, 'aria-label': ariaL
         const on = it.value === value;
         return (
           <Fragment key={it.value}>
-            {i > 0 && <i className="wiz-stepnav__arrow ri-arrow-right-line" aria-hidden="true" />}
+            {i > 0 && <i className="wiz-stepnav__arrow ri-arrow-right-s-line" aria-hidden="true" />}
             <button type="button" disabled={it.disabled} aria-current={on ? 'step' : undefined} className={cx('wiz-stepnav__item', on && 'is-current')} onClick={() => onChange?.(it.value)}>
               <span className="wiz-stepnav__icon"><i className={it.icon} aria-hidden="true" /></span>
               <span>{it.label}</span>

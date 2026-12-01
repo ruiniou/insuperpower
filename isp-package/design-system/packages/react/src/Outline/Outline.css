@@ -1,6 +1,10 @@
 /* 行高 28；选中浅蓝底 + 蓝字；状态位只显示一个 */
 .wiz-outline__row, .wiz-outline__head { display: flex; align-items: center; gap: var(--wiz-spacing-xs-sm); width: 100%; height: 28px; box-sizing: border-box; margin: 0; padding: 0 var(--wiz-spacing-sm) 0 var(--wiz-spacing-xl); border: 0; border-radius: var(--wiz-radius-sm); background: transparent; color: var(--wiz-main-grey); font-family: var(--wiz-text-body-2-family); font-size: var(--wiz-text-body-2-size); line-height: normal; text-align: left; cursor: pointer; transition: background-color 0.12s; }
 .wiz-outline__head { padding-left: var(--wiz-spacing-xs); font-weight: var(--wiz-font-weight-regular); }
+/* 条目之间留 2px，选中与悬停底色不粘连 */
+/* 截断提示的触发器包住整行，Tooltip 以整行为锚点 */
+.wiz-outline__tip { display: flex; width: 100%; }
+.wiz-outline__tip:not(:first-child), .wiz-outline__group:not(:first-child) { margin-top: 2px; }
 .wiz-outline__row:hover:not(.is-disabled):not(.is-active), .wiz-outline__head:hover { background: var(--wiz-grey-20); }
 .wiz-outline__row:focus-visible, .wiz-outline__head:focus-visible, .wiz-outline__fbtn:focus-visible, .wiz-outline__fclear:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: -2px; }
 .wiz-outline__row.is-active { background: var(--wiz-color-primary-soft); color: var(--wiz-brand-blue-70); font-weight: var(--wiz-font-weight-medium); }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EmptyState, IconButton, OutlineGroup, OutlineRow, PanelHead, Pane, Splitter, outlineMark } from '@wiz/react';
+import { EmptyState, IconButton, OUTLINE_KIND_ICON, OutlineRow, PanelHead, Pane, Splitter, outlineMark } from '@wiz/react';
 import { rvCommit } from '../../store/actions';
 import { S } from '../../store/selectors';
 import { useDb } from '../../store/store';
@@ -39,12 +39,13 @@ export function ReviewShellPage({ eid }: { eid: string }) {
   /** 换输出时清掉选中与编辑 */
   useEffect(() => { setSel(null); setEditing(null); }, [out.id]);
 
-  const jump = (p: string) => { setFocusPara(null); requestAnimationFrame(() => setFocusPara(p)); };
+  /** 原文定位：选中对象或点依据时，下方 SAP 原文滚到依据段落并持续高亮 */
+  const focus = (p: string) => { setFocusPara(null); setTimeout(() => setFocusPara(p), 0); };
   const endEdit = () => { if (editing) { endLive(eid, out.id); setEditing(null); } };
 
   const ed: Ed | null = h && {
     out, h, doc: h.doc, issues: issuesOf(h.doc), readOnly, sel, editing,
-    select: (id, refs) => { endEdit(); setSel(id); if (refs?.[0]) jump(refs[0]); },
+    select: (id, refs) => { endEdit(); setSel(id); if (refs?.[0]) focus(refs[0]); },
     startEdit: (id) => { if (readOnly) return; endLive(eid, out.id); setSel(id.startsWith('cell:') ? id.split(':')[1] : id); setEditing(id); },
     endEdit,
     cancelEdit: () => { cancelLive(eid, out.id); setEditing(null); },
@@ -63,21 +64,19 @@ export function ReviewShellPage({ eid }: { eid: string }) {
   /** Lock 条件：每张有 Shell 稿的输出都已 Confirm 且确认未过期；Review points 不阻塞 */
   const todo = unconfirmed(eid).map((id) => outputOf(id)!.no);
   const why = locked ? '' : st === 'stale' ? 'This step needs an update first. Use Update on the Overview.'
-    : todo.length ? `Confirm Content Scope for ${todo.join(' and ')} first. Editing after confirming needs a new confirmation.` : '';
+    : todo.length ? `Confirm the scope of ${todo.join(' and ')} first.` : '';
   const lock: LockSpec = { why, locked, text: 'Locks the Shell and makes it read-only.', onConfirm: () => rvCommit(e, 'shell') };
 
   // Outline 行：已确认为完成；确认后又改过为待重新确认
   const markOf = (id: string) => {
     const c = ui.docs[id]?.conf;
     if (locked) return { done: true, warn: false };
-    return { done: !!c?.valid, warn: !!c && c.rev > 0 && !c.valid };
+    return { done: !!c?.valid, warn: false };
   };
-  const groups = CHAPTERS.map((c) => ({
-    c,
-    items: c.live
-      ? OUTPUTS.map((o) => { const d = outputDef(eid, o.id), m = markOf(o.id); return { key: o.id, no: o.no, title: titleLine(d.title, d.pop), ...m, id: o.id as string | null }; })
-      : (c.items ?? []).map((it) => ({ key: it.no, no: it.no, title: it.title, done: !!it.reviewed, warn: false, id: null as string | null })),
-  }));
+  /** Outline 平铺全部输出（按 TOC 顺序）：Shell 阶段审的是输出本身，不按章节分组 */
+  const items = CHAPTERS.flatMap((c) => c.live
+    ? OUTPUTS.map((o) => { const d = outputDef(eid, o.id), m = markOf(o.id); return { key: o.id, no: o.no, title: titleLine(d.title, d.pop), ...m, id: o.id as string | null }; })
+    : (c.items ?? []).map((it) => ({ key: it.no, no: it.no, title: it.title, done: false, warn: false, id: null as string | null })));
 
   /** 中间面板最小 440：变宽上限 = 当前宽 + 中间还能让出的宽度 */
   const resize = (which: 'outline' | 'rt', d: number) => setW((cur) => {
@@ -88,14 +87,8 @@ export function ReviewShellPage({ eid }: { eid: string }) {
     return next === v ? cur : { ...cur, [which]: next };
   });
 
-  const openOutline = !outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="medium" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchShell(eid, { outlineOpen: true }); }} /> : undefined;
+  const openOutline = !outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="medium" className="rv-hang-start" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchShell(eid, { outlineOpen: true }); }} /> : undefined;
   const def = outputDef(eid, out.id);
-  const source = (
-    <div className="rv-sb__src-pane">
-      <PanelHead icon="ri-file-text-line" iconLabel={'SAP ' + SAP_FILE} title="SAP source" meta={`§${SECTION.no}`} />
-      <SapReader sel={out.id} cites={false} focusPara={focusPara} onPick={() => undefined} />
-    </div>
-  );
 
   return (
     <>
@@ -103,17 +96,12 @@ export function ReviewShellPage({ eid }: { eid: string }) {
       <div className="rv-work">
         <Pane open={outlineOpen} width={w.outline} dragging={dragging}>
           <aside className="rv-ol" aria-label="Outline">
-            <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="medium" aria-label="Close Outline" title="Close Outline" onClick={() => patchShell(eid, { outlineOpen: false })} />} />
-            <div className="rv-ol__body">
-              {groups.map(({ c, items }) => (
-                <OutlineGroup key={c.id} no={c.no} title={c.title} done={items.filter((x) => x.done).length} total={items.length} open={!!ui.open[c.id]}
-                  onToggle={() => patchShell(eid, { open: { ...ui.open, [c.id]: !ui.open[c.id] } })}>
-                  {items.map((x) => (
-                    <OutlineRow key={x.key} kind={kindOf(x.no)} no={x.no} title={x.title} active={x.id === out.id} disabled={!x.id}
-                      mark={outlineMark({ warn: x.warn, done: x.done })} markLabel={x.warn ? 'Confirmed version outdated' : 'Confirmed'}
-                      onClick={() => x.id && patchShell(eid, { sel: x.id })} />
-                  ))}
-                </OutlineGroup>
+            <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="medium" className="rv-hang-end" aria-label="Close Outline" title="Close Outline" onClick={() => patchShell(eid, { outlineOpen: false })} />} />
+            <div className="rv-ol__body is-flat">
+              {items.map((x) => (
+                <OutlineRow key={x.key} className="rv-ol__flat" kind={kindOf(x.no)} no={x.no} title={x.title} active={x.id === out.id} disabled={!x.id}
+                  mark={outlineMark({ warn: x.warn, done: x.done })} markLabel="Confirmed"
+                  onClick={() => x.id && patchShell(eid, { sel: x.id })} />
               ))}
             </div>
           </aside>
@@ -125,13 +113,21 @@ export function ReviewShellPage({ eid }: { eid: string }) {
                 onUndo={() => { undo(eid, out.id); pruneSel(); }} onRedo={() => { redo(eid, out.id); pruneSel(); }}
                 onConfirm={() => { endEdit(); confirmScope(eid, out.id); }} />
             : <section className="rv-sh" aria-label="Shell">
-                <PanelHead leading={openOutline} icon="ri-table-line" iconLabel="Shell" title={out.no} />
+                <PanelHead leading={openOutline} icon={OUTLINE_KIND_ICON[kindOf(out.no)]} title={out.no} />
                 <div className="rv-pending"><EmptyState title="No Shell draft for this output" description="This demo includes Shell drafts for 14.1.3.1 and 16.2.3.1 only." /></div>
               </section>}
         </div>
         <Splitter size={0} reverse value={w.rt} min={320} max={560} aria-label="Resize basis panel" onResize={(d) => resize('rt', d)} onResizeStart={() => setDragging(true)} onResizeEnd={() => setDragging(false)} />
         <div style={{ width: w.rt }} className="rv-sb-wrap">
-          <ShellBasisPanel key={out.id} ed={ed} out={out} pop={def.pop} tab={ui.tab} setTab={(t) => patchShell(eid, { tab: t })} onJump={jump} source={source} />
+          <ShellBasisPanel key={out.id} ed={ed} out={out} pop={def.pop} tab={ui.tab} setTab={(t) => patchShell(eid, { tab: t })} onJump={focus}
+            split={w.split} onSplit={(d) => setW((cur) => ({ ...cur, split: Math.max(160, Math.min(640, cur.split + d)) }))}
+            onSplitStart={() => setDragging(true)} onSplitEnd={() => setDragging(false)}
+            source={
+              <section className="rv-src" aria-label="SAP source">
+                <PanelHead icon="ri-file-text-line" title="SAP source" meta={`v1.0, §${SECTION.no}`} />
+                <div className="rv-src__inset"><SapReader sel={out.id} cites={false} focusPara={focusPara} onPick={() => undefined} /></div>
+              </section>
+            } />
         </div>
       </div>
     </>

@@ -82,17 +82,18 @@
 | 组件 | 用途 | 状态 |
 |---|---|---|
 | Button | 按钮：Primary / Secondary / Danger / Link；Secondary、描边 Danger 和 Link 无阴影。Link 用于蓝色文字动作，默认及 Hover 无下划线，Hover 有浅色底，键盘聚焦有焦点环。Primary 和实心 Danger 可通过 `shadow="none"` 去阴影；`block` 撑满 | 稳定 |
-| IconButton | 图标按钮 | 稳定 |
-| CloseButton | 关闭按钮 | 稳定 |
+| IconButton | 图标按钮：尺寸 32 / 28 / 24 按 AGENTS.md「图标按钮尺寸」规则选；ghost 图标色统一为 text-secondary，悬停加深 | 稳定 |
+| CloseButton | 容器级关闭按钮：28 × 28、图标 20、text-secondary 色（Drawer、Modal、Snackbar 头部） | 稳定 |
 | OnStatusButton | 用在深色或彩色状态条上的半透明按钮 | 稳定 |
 | ButtonGroup | 按钮组 | 稳定 |
 | SegmentedControl | 分段切换，高 32 px；text（图标加文字，Body 2，13 px）、boxed（仅图标） | 无 Wiz 稿 |
+| ZoomControl | 缩放复合控件：带边框的 [−] [当前比例] [+]，比例点开选档位（PopoverMenu），到两端时对应按钮禁用；高 24，用于编辑器工具条（移植自 Atlas ZoomControl） | 无 Wiz 稿 |
 
 ## 导航与布局
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| Tabs / TabItem | 页签：style-a、style-b、underline；CSS 钩子 `--wiz-tabs-padding` 控制容器内边距，默认等于各变体当前值 | 稳定 |
+| Tabs / TabItem | 页签：style-a、style-b（面板内轻量页签，13 px，选中灰底 Medium）、underline；CSS 钩子 `--wiz-tabs-padding` 控制容器内边距，默认等于各变体当前值 | 稳定 |
 | Steps / StepItem | 数字步进器（横向、纵向） | 稳定 |
 | SideBar / SideBarTabs / SideBarToggle | 左导航：默认宽 160，可收起；导航项 Body 2 字号（13 px）、顶栏高 48 px；`selectedTone` 选中态 solid / soft（新增能力无 Wiz 稿） | 稳定 |
 | TopNav | 顶栏（Mac / Win 项目选择器） | 稳定 |
@@ -104,7 +105,7 @@
 | Card | 卡片容器；`--wiz-card-padding` 钩子 | 无 Wiz 稿 |
 | Drawer | 右侧覆盖层抽屉，可拖宽；DrawerRow（键值操作行）、DrawerSectionHead（目录 `drawer/`） | 无 Wiz 稿 |
 | StepNav | 步骤导航：图标加文字，步骤间 →，当前步骤灰底并带 `aria-current="step"`，已锁定步骤显示小锁，高 36；Review 页头用（规则 4.6） | 无 Wiz 稿 |
-| PanelHead | 面板 Head：高 48，左图标（悬停文字）、标题、中性状态文字，右操作区，可选第二行工具条 | 无 Wiz 稿 |
+| PanelHead | 面板 Head：高 48，左图标（悬停文字）、标题（Body 2，13 px，Medium）、中性状态文字，右操作区，可选第二行工具条 | 无 Wiz 稿 |
 | KeyValueRow | 通用键值行：键列宽与最小行高可配，值可单行省略或换行，可带操作；`DrawerRow` 暂保持独立实现 | 无 Wiz 稿 |
 
 ## 数据展示
@@ -114,7 +115,7 @@
 | Status | 状态标签（style1 / style2 / style3 / dot）；`textCase`（新增能力无 Wiz 稿） | 稳定 |
 | List / ListGroup / ListDivider / ListItem | 列表项：图标、计数、展开、缩进、复选、开关 | 稳定 |
 | TreeList | 树列表（目录 `List/`） | 无 Wiz 稿 |
-| OutlineRow / OutlineGroup / OutlineFilter | Outline 条目行（高 28，类型图标，单一状态位 `outlineMark` 按优先级取一个）、分组行（已完成/总数，全部完成换对勾）、带计数的 Filter（目录 `Outline/`） | 无 Wiz 稿 |
+| OutlineRow / OutlineGroup / OutlineFilter | Outline 条目行（高 28，类型图标同 Atlas：Table `ri-table-line`、Listing `ri-list-check`、Figure `ri-bar-chart-box-line`，导出 `OUTLINE_KIND_ICON`；单一状态位 `outlineMark` 按优先级取一个；标题被截断时悬停 400ms 在整行右侧 2px 显示全文 Tooltip，同 Atlas 左侧面板规则）、分组行（已完成/总数，全部完成换对勾）、带计数的 Filter（目录 `Outline/`） | 无 Wiz 稿 |
 | Table | 数据表：纵向滚动时列头吸顶、分页（含 `jumpToPage` 跳页）、选择、排序、`onRowClick` 整行可点、`rowHeight`、`groupBy`、`activeRow`、`columnLayout`；Column / ColumnHeader / ColumnBody 为单元格样式（新增能力无 Wiz 稿） | 无 Wiz 稿 |
 | Avatar / AvatarGroup | 头像（6 色，字号随尺寸缩放）与头像组 | 稳定 |
 | CodeEditor | SAS 代码编辑器（行号、当前行、语法高亮） | 无 Wiz 稿 |

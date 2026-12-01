@@ -1,4 +1,4 @@
-.wiz-icon-button { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: var(--wiz-main-grey); cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s; border-radius: var(--wiz-radius-sm); }
+.wiz-icon-button { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: var(--wiz-color-text-secondary); cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s; border-radius: var(--wiz-radius-sm); }
 .wiz-icon-button > i { line-height: 1; }
 .wiz-icon-button:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: 1px; }
 .wiz-icon-button:disabled { cursor: not-allowed; }
@@ -12,8 +12,9 @@
 .wiz-icon-button--compact:not(.is-circle) { border-radius: var(--wiz-radius-sm); }
 .wiz-icon-button--big { width: 36px; height: 36px; font-size: 24px; }
 .wiz-icon-button--large { width: 40px; height: 40px; font-size: 24px; }
-.wiz-icon-button--ghost.is-grey { color: var(--wiz-grey-80); }
-.wiz-icon-button--ghost:hover:not(:disabled), .wiz-icon-button--ghost.is-hover { background: var(--wiz-alpha-black-8); }
+/* 图标色统一为次要文字色；悬停出浅灰底、图标加深为主文字色（color 属性两档同色，保留兼容） */
+.wiz-icon-button--ghost.is-grey { color: var(--wiz-color-text-secondary); }
+.wiz-icon-button--ghost:hover:not(:disabled), .wiz-icon-button--ghost.is-hover { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
 /* 菜单 / 下拉展开时入口保持 Hovered 态（与 Filter chip、Breadcrumb 同理） */
 [aria-expanded='true'] .wiz-icon-button--ghost, .wiz-icon-button--ghost[aria-expanded='true'] { background: var(--wiz-alpha-black-8); }
 [aria-expanded='true'] .wiz-icon-button--outline, .wiz-icon-button--outline[aria-expanded='true'] { border-color: var(--wiz-brand-blue-70); }

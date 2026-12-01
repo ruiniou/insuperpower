@@ -168,7 +168,7 @@ export type { FileBoxProps } from './FileBox/FileBox';
 
 export { StepNav } from './StepNav/StepNav';
 export type { StepNavProps, StepNavItem } from './StepNav/StepNav';
-export { OutlineRow, OutlineGroup, OutlineFilter, outlineMark } from './Outline/Outline';
+export { OutlineRow, OutlineGroup, OutlineFilter, outlineMark, OUTLINE_KIND_ICON } from './Outline/Outline';
 export type { OutlineRowProps, OutlineGroupProps, OutlineFilterProps, OutlineFilterOption, OutlineKind, OutlineMark } from './Outline/Outline';
 export { PanelHead } from './PanelHead/PanelHead';
 export type { PanelHeadProps } from './PanelHead/PanelHead';
@@ -177,3 +177,5 @@ export type { KeyValueRowProps } from './KeyValueRow/KeyValueRow';
 export { MemberSelect } from './MemberSelect/MemberSelect';
 export type { MemberSelectProps, MemberOption } from './MemberSelect/MemberSelect';
 export { useInertBackground } from './useInertBackground';
+export { ZoomControl } from './ZoomControl/ZoomControl';
+export type { ZoomControlProps, ZoomOption } from './ZoomControl/ZoomControl';

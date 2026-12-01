@@ -9,7 +9,7 @@ import { hist, outputDef, patchShell } from './shellStore';
 const EID = 'EVT-003';
 beforeEach(() => { resetDb(); resetReviewUi(); const e = S.event(EID)!; e.flow.st.toc = 'locked'; e.flow.st.shell = 'review'; });
 const paper = () => document.querySelector('.rv-paper') as HTMLElement;
-const confirmBtn = () => screen.queryByRole('button', { name: /Confirm Content Scope/ });
+const confirmBtn = () => screen.queryByRole('button', { name: 'Confirm Scope' });
 const lockBtn = () => screen.getByRole('button', { name: /Lock \+ Approve/ });
 
 describe('标题拼接（3.4）', () => {
@@ -26,15 +26,14 @@ describe('标题拼接（3.4）', () => {
 });
 
 describe('Shell 编辑器', () => {
-  it('有 Review points 时 Confirm Content Scope 仍可点，旁边提示剩余数量（3.2）', () => {
+  it('有 Review points 时 Confirm Scope 仍可点（3.2）', () => {
     render(<ReviewShellPage eid={EID} />);
     const n = issuesOf(hist(EID, 'i1')!.doc).length;
     expect(n).toBeGreaterThan(0);
-    expect(screen.getByText(`${n} review points left`)).toBeTruthy();
     expect((confirmBtn() as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(confirmBtn()!);
     expect(confirmBtn()).toBeNull();
-    expect(screen.getByText('Confirmed version 1')).toBeTruthy();
+    expect(screen.getByText('Confirmed v1')).toBeTruthy();
   });
 
   it('Lock 只要求每张 Shell 已确认，Review points 不阻塞；确认后再改需重新确认', () => {
@@ -50,7 +49,8 @@ describe('Shell 编辑器', () => {
     const input = screen.getByRole('textbox', { name: /Screening No\./ });
     fireEvent.change(input, { target: { value: 'S009' } });
     fireEvent.blur(input);
-    expect(screen.getByText('Confirmed version 1 is outdated')).toBeTruthy();
+    expect(screen.queryByText('Confirmed v1')).toBeNull();
+    expect(confirmBtn()).toBeTruthy();
     expect(lockBtn().getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -81,7 +81,7 @@ describe('Shell 编辑器', () => {
     fireEvent.blur(input);
     expect(outputDef(EID, 'i1').title).toBe('Demographics');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revise analysis population' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revise' }));
     fireEvent.click(screen.getByRole('radio', { name: 'None' }));
     fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Per sponsor' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply revision' }));
@@ -127,6 +127,27 @@ describe('Shell 编辑器', () => {
     fireEvent.change(input, { target: { value: 'Gender' } });
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(within(row).getByText('Sex, n (%)')).toBeTruthy();
+  });
+
+  it('处理完一条 Review point 自动跳到下一条；依据显示 SAP 原句摘录', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const items = () => document.querySelectorAll('.rv-sb__iss');
+    fireEvent.click(items()[0] as HTMLElement); // Condition：Of childbearing potential
+    expect(screen.getAllByText(/Demographics: age, sex/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Add "Females only" condition' }));
+    // 自动跳到下一条：Missing（Ethnicity）
+    expect(screen.getByRole('button', { name: 'Add this row' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add this row' }));
+    // 下一条：Unknown（Race 分类）
+    expect(screen.getByRole('textbox', { name: /Category levels/ })).toBeTruthy();
+  });
+
+  it('SAP 原文在依据面板下方；选中对象时定位到依据段落', async () => {
+    render(<ReviewShellPage eid={EID} />);
+    expect(document.querySelector('.rv-sb .rv-src')).toBeTruthy();
+    fireEvent.click(document.querySelectorAll('.rv-sb__iss')[0] as HTMLElement);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(document.querySelector('.rv-src .rv-para.is-focus')?.id).toBe('sap-P181');
   });
 
   it('Output spec 页签一次展示人群、记录范围、方法与来源', () => {

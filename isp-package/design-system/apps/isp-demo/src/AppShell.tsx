@@ -174,7 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="app-hdr">
           <div className="app-crumb">
             {mainNavCollapsed && <SideBarToggle onClick={() => setMainNavCollapsed(false)} />}
-            {study && <IconButton size="small" color="grey" icon="ri-arrow-left-s-line" aria-label="Back to Studies" onClick={() => go('#/studies')} />}
+            {study && <IconButton size="compact" icon="ri-arrow-left-s-line" aria-label="Back to Studies" onClick={() => go('#/studies')} />}
             <Breadcrumb size="sm" items={crumbs} aria-label="Breadcrumb" />
           </div>
           <div className="app-acts">

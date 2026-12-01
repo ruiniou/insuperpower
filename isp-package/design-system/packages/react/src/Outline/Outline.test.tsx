@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { OutlineFilter, OutlineGroup, OutlineRow, outlineMark } from './Outline';
 
 describe('outlineMark 优先级', () => {
@@ -63,5 +63,30 @@ describe('OutlineFilter', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
     expect(onChange).toHaveBeenLastCalledWith('all');
     expect(screen.getByRole('button', { name: 'Filter: Unreviewed' })).toBeInTheDocument();
+  });
+});
+
+describe('OutlineRow 截断提示', () => {
+  const setWidth = (el: Element, scroll: number, client: number) => {
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: scroll });
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: client });
+  };
+  it('文字被截断时悬停 400ms 显示全文；未截断不显示', () => {
+    vi.useFakeTimers();
+    const { container } = render(<OutlineRow kind="table" no="14.1.1.1" title="Participant Disposition — All Participants" />);
+    const btn = container.querySelector('.wiz-outline__row')!;
+    setWidth(container.querySelector('.wiz-outline__text')!, 100, 100);
+    fireEvent.mouseEnter(container.querySelector('.wiz-outline__tip')!); fireEvent.mouseEnter(btn);
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.mouseLeave(container.querySelector('.wiz-outline__tip')!);
+    act(() => { vi.advanceTimersByTime(200); });
+    setWidth(container.querySelector('.wiz-outline__text')!, 300, 120);
+    fireEvent.mouseEnter(container.querySelector('.wiz-outline__tip')!); fireEvent.mouseEnter(btn);
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => { vi.advanceTimersByTime(150); });
+    expect(screen.getByRole('tooltip').textContent).toBe('14.1.1.1 Participant Disposition — All Participants');
+    vi.useRealTimers();
   });
 });
