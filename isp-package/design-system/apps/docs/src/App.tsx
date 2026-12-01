@@ -108,6 +108,8 @@ quit;
 const SAS_DEMO = "/* Demographics */\nproc sql;\n  create table work.dm as\n  select usubjid, age from inds where age > 18 and sex = 'F';\nquit;\n%put done;";
 
 
+/** 文档预览用：传入空回调以显示回形针与 @ 入口 */
+const TOOLS = { onAttach: () => {}, onMention: () => {} };
 const LONG = Array.from({ length: 14 }, (_, i) => `${i + 1}. Update the Study Code field for the selected events and keep the existing output names unchanged.`).join('\n');
 const thumb = (c: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="${c}"/></svg>`)}`;
 const progressItems: EventProgressItem[] = [
@@ -161,7 +163,7 @@ function AddOnLive() {
   const [v, setV] = useState('');
   return (
     <div style={W}>
-      <EventProgress items={manyProgress} defaultExpanded title="Event Progress" input={<PromptInput value={v} onChange={setV} />} />
+      <EventProgress items={manyProgress} defaultExpanded title="Event Progress" input={<PromptInput value={v} onChange={setV} {...TOOLS} />} />
     </div>
   );
 }
@@ -217,7 +219,7 @@ function ChatStreamLive() {
         <Button size="small" variant="secondary" disabled={auto || n >= STREAM_SCRIPT.length} onClick={() => setAuto(true)}>自动播放</Button>
         <Button size="small" variant="secondary" onClick={() => { setAuto(false); setN(1); }}>重置</Button>
       </div>
-      <div className="chat-demo"><ChatStream messages={shown} footer={<PromptInput />} /></div>
+      <div className="chat-demo"><ChatStream messages={shown} footer={<PromptInput {...TOOLS} />} /></div>
     </div>
   );
 }
@@ -365,16 +367,17 @@ export function App() {
           <Cell label="Footnote"><div className="wiz-md" style={{ width: 360 }}><MarkdownFootnote number="1">Source: Project documentation, version 2.1.</MarkdownFootnote></div></Cell>
         </Section>
 
-        <Section id="prompt-input" title="Prompt Input" node="111:1763" meta="Status：Default · Hover · Filled · Running · Stopping · Extra States（disabled）· Max Height · With Attachments；Focused 为强制预览（真实聚焦同效）">
-          <Cell label='Default（status 由 props 推导：空值）'><div style={W}><PromptInput /></div></Cell>
-          <Cell label='Hover（previewState="hover"，真实悬停同效）'><div style={W}><PromptInput previewState="hover" /></div></Cell>
-          <Cell label='Focused（previewState="focused"）'><div style={W}><PromptInput previewState="focused" /></div></Cell>
-          <Cell label='Filled（有内容）'><div style={W}><PromptInput defaultValue="Building a To-Do application requires a balance between simplicity for quick entries and enough structure to stay organized. Here is a comprehensive blueprint." /></div></Cell>
-          <Cell label='Running（running）'><div style={W}><PromptInput running runningText="AI analysis in progress, estimated time 10 minutes" /></div></Cell>
-          <Cell label='Stopping（stopping）'><div style={W}><PromptInput stopping defaultValue="Summarize the changes in the selected tables" /></div></Cell>
-          <Cell label='Extra States（disabled）'><div style={W}><PromptInput disabled /></div></Cell>
-          <Cell label='Max Height（8 行 136px，超出框内滚动）'><div style={W}><PromptInput defaultValue={LONG} /></div></Cell>
-          <Cell label='With Attachments（Default + Uploading）'><div style={W}><PromptInput defaultValue="Please check these two screenshots." attachments={[{ id: '1', name: 'a.png' }, { id: '2', name: 'b.png', status: 'uploading' }]} /></div></Cell>
+        <Section id="prompt-input" title="Prompt Input" node="111:1763" meta="回形针、@ 仅在传入 onAttach / onMention 时显示；都不传时为单行布局。Status：Default · Hover · Filled · Running · Stopping · Extra States（disabled）· Max Height · With Attachments；Focused 为强制预览（真实聚焦同效）">
+          <Cell label='Default（status 由 props 推导：空值）'><div style={W}><PromptInput {...TOOLS} /></div></Cell>
+          <Cell label='Hover（previewState="hover"，真实悬停同效）'><div style={W}><PromptInput {...TOOLS} previewState="hover" /></div></Cell>
+          <Cell label='Focused（previewState="focused"）'><div style={W}><PromptInput {...TOOLS} previewState="focused" /></div></Cell>
+          <Cell label='Filled（有内容）'><div style={W}><PromptInput {...TOOLS} defaultValue="Building a To-Do application requires a balance between simplicity for quick entries and enough structure to stay organized. Here is a comprehensive blueprint." /></div></Cell>
+          <Cell label='Running（running）'><div style={W}><PromptInput {...TOOLS} running runningText="AI analysis in progress, estimated time 10 minutes" /></div></Cell>
+          <Cell label='Stopping（stopping）'><div style={W}><PromptInput {...TOOLS} stopping defaultValue="Summarize the changes in the selected tables" /></div></Cell>
+          <Cell label='Extra States（disabled）'><div style={W}><PromptInput {...TOOLS} disabled /></div></Cell>
+          <Cell label='Max Height（8 行 160px，超出框内滚动）'><div style={W}><PromptInput {...TOOLS} defaultValue={LONG} /></div></Cell>
+          <Cell label='With Attachments（Default + Uploading）'><div style={W}><PromptInput {...TOOLS} defaultValue="Please check these two screenshots." attachments={[{ id: '1', name: 'a.png' }, { id: '2', name: 'b.png', status: 'uploading' }]} /></div></Cell>
+          <Cell label='单行（不传 onAttach / onMention：无入口，默认高 52）'><div style={W}><PromptInput placeholder="Ask Copilot" /></div></Cell>
           <Cell label='真实输入：Enter 发送 · Shift+Enter 换行 · 回形针模拟上传 · 发送后进入 Running，点停止进入 Stopping'><LivePrompt /></Cell>
         </Section>
         <Section id="prompt-misc" title="Prompt Shortcut · Attached Items Chips · AI Attachment Thumbnail" node="106:1313" meta="Shortcut：Status × With Description；Chips 111:2121：Default/Hover；Thumbnail 619:621：Default/Uploading/Hover">
@@ -402,7 +405,7 @@ export function App() {
           <Cell label='Event Progress · Collapsed'><div style={W}><EventProgress items={progressItems} /></div></Cell>
           <Cell label='Event Progress · Expanded（Figma “3 Tasks to do”）'><div style={W}><EventProgress items={progressItems} title="3 Tasks to do" defaultExpanded /></div></Cell>
           <Cell label='Event Progress · Expanded Max Height（180）'><div style={W}><EventProgress items={manyProgress} defaultExpanded /></div></Cell>
-          <Cell label='叠在输入框之上（Collapsed，Figma 665:6078）'><div style={W}><EventProgress items={progressItems} title="3 Tasks to do" input={<PromptInput />} /></div></Cell>
+          <Cell label='叠在输入框之上（Collapsed，Figma 665:6078）'><div style={W}><EventProgress items={progressItems} title="3 Tasks to do" input={<PromptInput {...TOOLS} />} /></div></Cell>
           <Cell label='叠在输入框之上（Expanded Max Height，可输入）'><AddOnLive /></Cell>
         </Section>
 
@@ -430,7 +433,7 @@ export function App() {
           <Cell label='Pure Text（13px，无内边距，Markdown 渲染）'><div style={{ width: 360 }}><PureText>{"Here is a **summary** of the change with `inline_code` and a [link](https://example.com).\n\n- First point\n- Second point"}</PureText></div></Cell>
         </Section>
         <Section id="chat-stream" title="Chat 流：ChatStream" node="129:2415" meta="对话流容器（不含面板外壳）：块间距 16，用户消息左缩进 40 靠右，AI 回复右缩进 40，可滚动，新消息自动到底部（上滑后不强制），footer 放 Prompt Input。左：整条示例；右：逐条追加">
-          <Cell label='整条对话（用户提问 → thinking → tool call → markdown → image → diff → ask user → 卡片 → error → risk）'><div className="chat-demo"><ChatStream messages={STREAM_SCRIPT} footer={<PromptInput />} /></div></Cell>
+          <Cell label='整条对话（用户提问 → thinking → tool call → markdown → image → diff → ask user → 卡片 → error → risk）'><div className="chat-demo"><ChatStream messages={STREAM_SCRIPT} footer={<PromptInput {...TOOLS} />} /></div></Cell>
           <Cell label='逐条追加（模拟流式）：点按钮追加，或自动播放；滚到底部后继续跟随，上滑后不强制'><ChatStreamLive /></Cell>
         </Section>
         <GeneralSections />

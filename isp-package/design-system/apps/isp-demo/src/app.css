@@ -87,8 +87,6 @@ button { font-family: inherit; }
 .app-cop__title { display: flex; align-items: center; gap: var(--wiz-spacing-sm); font-size: var(--wiz-text-body-1-size); font-weight: var(--wiz-font-weight-semibold); }
 .app-cop__acts { display: flex; gap: var(--wiz-spacing-xs); }
 .app-cop__stream { flex: 1; min-height: 0; }
-.app-cop__foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--wiz-spacing-sm); padding-bottom: var(--wiz-spacing-sm); }
-.app-cop__foot > :last-child { align-self: stretch; }
 
 /* Study 页头：盲态标签、职责切换（Demo 用） */
 .app-crumb { display: flex; align-items: center; gap: var(--wiz-spacing-sm); min-width: 0; }

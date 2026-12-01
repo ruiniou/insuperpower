@@ -6,7 +6,7 @@
   max-width: 100%;
   width: fit-content;
   padding: var(--wiz-spacing-md);
-  border-radius: var(--wiz-radius-lg);
+  border-radius: var(--wiz-radius-md);
   background: var(--wiz-brand-blue-20);
   color: var(--wiz-agent-text);
   font-family: var(--wiz-text-body-2-family);

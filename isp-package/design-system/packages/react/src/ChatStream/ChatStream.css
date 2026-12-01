@@ -14,7 +14,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--wiz-spacing-xl);
+  padding: var(--wiz-spacing-lg);
   box-sizing: border-box;
 }
 /* Wiz 滚动条：6px、全圆角、无轨道 */
@@ -29,7 +29,8 @@
 .wiz-chat-stream__item { min-width: 0; }
 /* 用户消息：靠右，左侧缩进 40 */
 .wiz-chat-stream__item--user { display: flex; justify-content: flex-end; margin-left: 40px; }
-/* AI 回复：靠左，右侧缩进 40 */
-.wiz-chat-stream__item--ai { margin-right: 40px; }
+/* 新一轮对话（非首条的用户消息）：与上一轮间距 32 = 列表间距 16 + 额外 16 */
+.wiz-chat-stream__item--user:not(:first-child) { margin-top: var(--wiz-spacing-lg); }
+/* AI 回复：靠左，占满宽度 */
 .wiz-chat-stream__item--ai > .wiz-thinking { padding-left: 0; padding-right: 0; }
-.wiz-chat-stream__footer { flex: none; padding: 0 var(--wiz-spacing-xl) var(--wiz-spacing-sm); }
+.wiz-chat-stream__footer { flex: none; padding: 0 var(--wiz-spacing-lg) var(--wiz-spacing-lg); }

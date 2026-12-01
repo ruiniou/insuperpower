@@ -6,10 +6,10 @@ import { cx } from '../cx';
 import { AIAttachmentThumbnail } from '../AIAttachmentThumbnail/AIAttachmentThumbnail';
 import './PromptInput.css';
 
-/** 单行行高（Body 1：14px），8 行 = 136px */
-const LINE_HEIGHT = 17;
-/** 无附件时输入区最小高度：对应 Figma Default 总高 128 */
-const MIN_AREA_HEIGHT = 60;
+/** 单行行高 20（Body 1：14px），8 行 = 160px；与 CSS 的 --wiz-prompt-line 一致 */
+const LINE_HEIGHT = 20;
+/** 带入口、无附件时输入区最小高度：2 行，整框总高 108 */
+const MIN_AREA_HEIGHT = 2 * LINE_HEIGHT;
 
 export interface PromptAttachment {
   id: string;
@@ -77,15 +77,20 @@ export function PromptInput({
   const uploading = attachments.some((a) => a.status === 'uploading');
   const canSend = !disabled && !stopping && !uploading && (value.trim().length > 0 || hasAttachments);
   const maxHeight = maxRows * LINE_HEIGHT;
+  // 回形针、@ 只在传入对应回调时显示；两者都没有且无附件时为单行布局（文字区与发送键同一行）
+  const hasTools = Boolean(onAttach || onMention);
+  const inline = !hasTools && !hasAttachments;
+  // 默认提示含 @ 引导，仅在 @ 可用时显示；否则用纯文字占位
+  const ph = placeholder ?? (onMention ? undefined : 'Type a prompt');
   const showRunning = running && !stopping && !disabled;
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    const min = hasAttachments ? LINE_HEIGHT : MIN_AREA_HEIGHT;
+    const min = hasAttachments || inline ? LINE_HEIGHT : MIN_AREA_HEIGHT;
     el.style.height = `${Math.min(Math.max(el.scrollHeight, min), maxHeight)}px`;
-  }, [value, hasAttachments, maxHeight, showRunning]);
+  }, [value, hasAttachments, inline, maxHeight, showRunning]);
 
   const set = useCallback((v: string) => {
     if (!controlled) setInner(v);
@@ -107,7 +112,7 @@ export function PromptInput({
 
   const status = disabled ? 'disabled' : stopping ? 'stopping' : showRunning ? 'running' : 'idle';
   const classes = cx(
-    'wiz-prompt', `wiz-prompt--${status}`,
+    'wiz-prompt', `wiz-prompt--${status}`, inline && 'wiz-prompt--inline',
     previewState === 'hover' && 'is-hover', previewState === 'focused' && 'is-focused',
     className,
   );
@@ -116,7 +121,6 @@ export function PromptInput({
     return (
       <div {...rest} className={classes}>
         <div className="wiz-prompt__running">
-          <span className="wiz-prompt__icon wiz-prompt__icon--spark"><i className="ri-sparkling-2-fill" aria-hidden="true" /></span>
           <span className="wiz-prompt__running-text" role="status">{runningText}</span>
           <button type="button" className="wiz-prompt__round wiz-prompt__stop is-running" aria-label="Stop" onClick={onStop}>
             <span className="wiz-prompt__square" />
@@ -150,11 +154,11 @@ export function PromptInput({
           value={value}
           disabled={disabled}
           aria-label="Prompt"
-          placeholder={disabled ? disabledPlaceholder : placeholder}
+          placeholder={disabled ? disabledPlaceholder : ph}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => set(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        {empty && !disabled && placeholder === undefined && (
+        {empty && !disabled && ph === undefined && (
           <div className="wiz-prompt__hint" aria-hidden="true">
             <span>Type a prompt or press</span>
             <span className="wiz-prompt__kbd"><i className="ri-at-line" /></span>
@@ -163,16 +167,16 @@ export function PromptInput({
         )}
       </div>
       <div className="wiz-prompt__actions">
-        <div className="wiz-prompt__tools">
-          <button
+        {hasTools && <div className="wiz-prompt__tools">
+          {onAttach && <button
             type="button" className="wiz-prompt__round wiz-prompt__tool" disabled={!canAddMore}
             aria-label={canAddMore ? 'Upload image' : 'Maximum attachments reached'} onClick={onAttach}
-          ><i className="ri-attachment-2" aria-hidden="true" /></button>
-          <button
+          ><i className="ri-attachment-2" aria-hidden="true" /></button>}
+          {onMention && <button
             type="button" className="wiz-prompt__round wiz-prompt__tool" disabled={disabled}
             aria-label="Mention scope or table" onClick={onMention}
-          ><i className="ri-at-line" aria-hidden="true" /></button>
-        </div>
+          ><i className="ri-at-line" aria-hidden="true" /></button>}
+        </div>}
         {stopping ? (
           <button type="button" className="wiz-prompt__round wiz-prompt__stop is-stopping" disabled aria-label="Stopping">
             <span className="wiz-prompt__square" />

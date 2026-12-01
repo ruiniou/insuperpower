@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { PromptInput, type PromptAttachment } from './PromptInput';
 
 describe('PromptInput', () => {
+  const tools = { onAttach: () => {}, onMention: () => {} };
   it('Default：显示默认提示，发送键禁用', () => {
-    const { container } = render(<PromptInput />);
+    const { container } = render(<PromptInput {...tools} />);
     expect(screen.getByText('Type a prompt or press')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(container.firstChild).toHaveClass('wiz-prompt--idle');
@@ -53,7 +54,7 @@ describe('PromptInput', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
   it('Disabled：只读提示、输入与入口禁用', () => {
-    const { container } = render(<PromptInput disabled defaultValue="x" />);
+    const { container } = render(<PromptInput disabled defaultValue="x" {...tools} />);
     expect(container.firstChild).toHaveClass('wiz-prompt--disabled');
     expect(screen.getByLabelText('Prompt')).toBeDisabled();
     expect(screen.getByLabelText('Prompt')).toHaveAttribute('placeholder', 'Historical session is read-only');
@@ -78,8 +79,22 @@ describe('PromptInput', () => {
   });
   it('附件达到上限后回形针禁用', () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ id: String(i), name: `${i}.png` }));
-    render(<PromptInput attachments={five} />);
+    render(<PromptInput attachments={five} {...tools} />);
     expect(screen.getByRole('button', { name: 'Maximum attachments reached' })).toBeDisabled();
+  });
+  it('无 onAttach / onMention：隐藏入口，单行布局，纯文字占位', () => {
+    const { container } = render(<PromptInput />);
+    expect(container.firstChild).toHaveClass('wiz-prompt--inline');
+    expect(screen.queryByRole('button', { name: 'Upload image' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mention scope or table' })).toBeNull();
+    expect(screen.getByLabelText('Prompt')).toHaveAttribute('placeholder', 'Type a prompt');
+    expect(screen.getByLabelText('Prompt').style.height).toBe('20px');
+  });
+  it('只传 onAttach：显示回形针，不显示 @，非单行', () => {
+    const { container } = render(<PromptInput onAttach={() => {}} />);
+    expect(container.firstChild).not.toHaveClass('wiz-prompt--inline');
+    expect(screen.getByRole('button', { name: 'Upload image' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mention scope or table' })).toBeNull();
   });
   it('Max Height：高度不超过 maxRows 行（8 行 = 136px）', () => {
     function Host() {
@@ -90,6 +105,6 @@ describe('PromptInput', () => {
     const ta = screen.getByLabelText('Prompt') as HTMLTextAreaElement;
     Object.defineProperty(ta, 'scrollHeight', { configurable: true, get: () => 400 });
     fireEvent.change(ta, { target: { value: 'x\n'.repeat(30) } });
-    expect(ta.style.height).toBe('136px');
+    expect(ta.style.height).toBe('160px');
   });
 });

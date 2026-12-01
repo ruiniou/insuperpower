@@ -1,7 +1,12 @@
 .wiz-prompt {
+  /* 按钮 28×28、圆角 6；外框圆角 = 内边距 12 + 按钮圆角 6 = 18，与贴边按钮同心 */
+  --wiz-prompt-btn: 28px;
+  --wiz-prompt-btn-radius: calc(var(--wiz-radius-xs) * 1.5);
+  /* 文字行高 20（14px 字号约 1.43 倍）；与 PromptInput.tsx 的 LINE_HEIGHT 一致 */
+  --wiz-prompt-line: 20px;
   display: flex; flex-direction: column; gap: var(--wiz-spacing-lg); box-sizing: border-box; width: 100%; max-width: 800px;
   padding: calc(var(--wiz-spacing-md) - 0.5px); background: var(--wiz-main-white); /* 描边 0.5 计入内边距，总高与 Figma 一致 */
-  border: 0.5px solid var(--wiz-grey-40); border-radius: var(--wiz-radius-lg);
+  border: 0.5px solid var(--wiz-grey-40); border-radius: calc(var(--wiz-spacing-md) + var(--wiz-prompt-btn-radius));
   font-family: var(--wiz-text-body-1-family); font-size: var(--wiz-text-body-1-size);
   letter-spacing: var(--wiz-text-body-1-letter-spacing); color: var(--wiz-main-grey);
   transition: border-color 120ms ease, box-shadow 120ms ease;
@@ -18,9 +23,9 @@
 .wiz-prompt__area { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .wiz-prompt__area.has-attachments { flex: none; }
 .wiz-prompt__textarea {
-  all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 17px; max-height: none;
+  all: unset; box-sizing: border-box; display: block; width: 100%; min-height: var(--wiz-prompt-line); max-height: none;
   padding-right: var(--wiz-spacing-xs); overflow-y: auto; resize: none; white-space: pre-wrap; word-break: break-word;
-  font: inherit; letter-spacing: inherit; line-height: 17px; color: inherit; caret-color: var(--wiz-main-brand-blue);
+  font: inherit; letter-spacing: inherit; line-height: var(--wiz-prompt-line); color: inherit; caret-color: var(--wiz-main-brand-blue);
 }
 .wiz-prompt__textarea::placeholder { color: var(--wiz-grey-70); opacity: 1; }
 .wiz-prompt--disabled .wiz-prompt__textarea { cursor: not-allowed; }
@@ -29,20 +34,25 @@
   position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: var(--wiz-spacing-xs-sm);
   font-size: 14px; line-height: 20px; color: var(--wiz-grey-70); pointer-events: none; white-space: nowrap;
 }
-.wiz-prompt__hint > span:first-child, .wiz-prompt__hint > span:last-child { line-height: 17px; }
+.wiz-prompt__hint > span:first-child, .wiz-prompt__hint > span:last-child { line-height: var(--wiz-prompt-line); }
 .wiz-prompt__kbd {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; flex: none;
   background: var(--wiz-main-white); border: 0.5px solid var(--wiz-alpha-black-8); border-radius: var(--wiz-radius-xs);
-  font-size: 14px; color: var(--wiz-grey-70); margin-top: -1.5px;
+  font-size: 14px; color: var(--wiz-grey-70);
 }
 
 .wiz-prompt__actions { display: flex; align-items: center; justify-content: space-between; flex: none; width: 100%; }
 .wiz-prompt--disabled .wiz-prompt__actions { opacity: 0.4; }
 .wiz-prompt__tools { display: flex; align-items: center; gap: var(--wiz-spacing-xs); }
+.wiz-prompt__actions:not(:has(.wiz-prompt__tools)) { justify-content: flex-end; }
+/* 单行布局：无回形针、@ 与附件时，文字区与发送键同一行；多行时发送键贴底，整框默认高 52（与 Running 一致） */
+.wiz-prompt--inline { flex-direction: row; align-items: flex-end; gap: var(--wiz-spacing-sm); }
+.wiz-prompt--inline .wiz-prompt__area { justify-content: center; min-height: var(--wiz-prompt-btn); }
+.wiz-prompt--inline .wiz-prompt__actions { width: auto; }
 
 .wiz-prompt__round {
   all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer;
-  width: 28px; height: 28px; padding: var(--wiz-spacing-xs); border-radius: var(--wiz-radius-full);
+  width: var(--wiz-prompt-btn); height: var(--wiz-prompt-btn); padding: var(--wiz-spacing-xs); border-radius: var(--wiz-prompt-btn-radius);
   font-size: 20px; line-height: 1; transition: background-color 120ms ease, transform 120ms ease;
 }
 .wiz-prompt__round:focus-visible { outline: 2px solid var(--wiz-color-focus); outline-offset: 1px; }
@@ -60,8 +70,6 @@
 .wiz-prompt__stop.is-stopping .wiz-prompt__square { background: var(--wiz-grey-70); }
 
 .wiz-prompt__running { display: flex; align-items: center; gap: var(--wiz-spacing-md); width: 100%; }
-.wiz-prompt__icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; font-size: 20px; }
-.wiz-prompt__icon--spark { color: var(--wiz-main-brand-blue); }
 .wiz-prompt__running-text { flex: 1 1 0; min-width: 0; }
 
 /* 滚动条：6px、全圆角、无轨道底色 */

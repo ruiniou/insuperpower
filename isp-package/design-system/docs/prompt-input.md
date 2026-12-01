@@ -6,11 +6,12 @@
 
 | Figma Status | 触发条件 | 外观 |
 |---|---|---|
-| Default | 无内容、无附件 | 白底，描边 0.5 grey-40，圆角 16，内边距 12；总高 128；提示「Type a prompt or press @ for commands」；发送键浅蓝（禁用） |
+| Single Line | 未传 `onAttach` 与 `onMention`，且无附件 | 无回形针与 @；文字区与发送键同一行，默认单行，整框高 52（与 Running 一致）；多行时发送键贴底；占位默认「Type a prompt」 |
+| Default | 传入 `onAttach` 或 `onMention`，无内容、无附件 | 白底，描边 0.5 grey-40，圆角 18，内边距 12；文字区默认 2 行，总高 108；提示「Type a prompt or press @ for commands」；发送键浅蓝（禁用） |
 | Hover | 鼠标悬停（非 Running） | 描边变 1（品牌蓝） |
 | Focused | 输入框获得焦点 | 同 Hover 的描边 |
 | Filled | 有内容或有附件 | 发送键实色品牌蓝，可点 |
-| Running | `running` 为真 | 整框收成一行：星标图标 + 状态文字 + 停止键（品牌蓝底白方块）；无输入区、无附件区 |
+| Running | `running` 为真 | 整框收成一行：左侧状态文字（无图标）+ 右侧停止键（品牌蓝底白方块）；无输入区、无附件区 |
 | Stopping | `stopping` 为真（优先于 Running） | 恢复输入框外观，保留已输入内容；停止键灰底灰方块，不可点；Enter 不发送 |
 | Extra States | `disabled` 为真（如历史会话） | 底色 canvas，描边 1，提示「Historical session is read-only」，输入与 @、附件入口全部不可用，操作区整体 40% 透明 |
 | With Attachments | `attachments` 非空 | 附件缩略图排在文字上方；文字区最小一行，总高 = 24 + 48 + 16 + 文字 + 16 + 28 |
@@ -18,10 +19,13 @@
 
 状态优先级：Disabled > Stopping > Running > 其余。
 
-## 2. 最大高度与滚动
+## 2. 圆角、最大高度与滚动
 
-- 文字区单行行高 17px，最多 8 行 = 136px；输入框整体最大 204px。
-- 无附件时文字区最小 60px（整框 128）；有附件时最小一行（17px）。
+- 操作按钮（回形针、@、发送、停止）为 28×28 圆角方形，圆角 6。
+- 外框圆角按同心计算：外圆角 = 内边距 12 + 按钮圆角 6 = 18；外框圆角控制在 16–20，不做胶囊形。
+
+- 文字区单行行高 20px，最多 8 行 = 160px；输入框整体最大 228px。
+- 有回形针或 @、无附件时文字区最小 2 行 = 40px（整框 108）；有附件或单行布局时最小一行（20px）。
 - 超过 8 行：输入框不再变高，文字区内纵向滚动；文字区右侧留 4px，不与滚动条重叠。
 - 滚动条宽 6px，全圆角，轨道无底色，滑块 `--wiz-agent-scrollbar-thumb`，悬停 `--wiz-agent-scrollbar-thumb-hover`。
 - Add-on 列表的滚动条同此规格。
@@ -35,6 +39,9 @@
 - 有上传中的附件时，发送键禁用（Enter 同样无效）。
 
 ## 4. @ 与附件入口
+
+- 回形针只在传入 `onAttach` 时显示，@ 只在传入 `onMention` 时显示；未接入对应功能时不传，入口即隐藏。
+- 默认提示「Type a prompt or press @ for commands」只在 @ 可用时出现；@ 不可用时占位为「Type a prompt」。
 
 - 回形针：触发 `onAttach`，文件选择与上传由调用方完成。附件达到上限（默认 5，`maxAttachments`）后禁用。
 - @：触发 `onMention`，命令/提及菜单由调用方渲染；组件不内置菜单。
@@ -56,7 +63,7 @@
 
 ## 7. Add-on 外壳
 
-- 位于输入框正上方，顶部圆角条（圆角 16，描边 0.5 grey-40，底色 grey-10，阴影 `--wiz-shadow-layer`），与输入框叠放，叠放间距 -16（输入框盖住条的下缘）。
+- 位于输入框正上方，顶部圆角条（圆角 12，描边 0.5 grey-40，底色 grey-10，阴影 `--wiz-shadow-layer`），与输入框叠放，叠放间距 -16（输入框盖住条的下缘）。
 - 头部：展开箭头 + 标题（Subtitle 2）+ 右侧计数（Label）+ 进行中转圈；点头部任意处展开/收起（右侧操作区除外）。
 - 收起时只显示头部；展开后列表区 `max-height`，超出纵向滚动。
 - 三组最大高度：Pending Changes 140、Metadata Changes 200、Event Progress 180。
@@ -77,7 +84,7 @@
 ## 给前端的特殊规则
 
 - 输入框是原生 `<textarea>`（不是 contenteditable）；高度由内容自适应，上限由 `maxRows` 控制，不要另设 `height`。
-- Hover、Focused 的 1px 描边实现为 0.5 描边 + 0.5 外扩，内容不会位移；整框内边距为 11.5 + 0.5 描边，总高与设计一致（128 / 204 / 149）。
+- Hover、Focused 的 1px 描边实现为 0.5 描边 + 0.5 外扩，内容不会位移；整框内边距为 11.5 + 0.5 描边，总高为默认 108、最大 228、带附件单行 152；单行布局默认 52。
 - `previewState` 只用于文档预览，业务代码不要传。
 - Add-on 想与输入框叠放，把 `<PromptInput />` 传给 `input`；需要自定义内容时直接用 `AddOn` + children。
 - `AddOn` 头部是一个 button + 外层可点区域；actions 内的按钮已阻止冒泡。
