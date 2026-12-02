@@ -18,6 +18,7 @@ export interface TooltipProps {
   arrow?: boolean;
   /** 强制显示，供展示用；不传则悬停 / 聚焦显示，Esc 关闭 */
   open?: boolean;
+  hoverable?: boolean;
   disabled?: boolean;
   className?: string;
   children: ReactNode;
@@ -28,7 +29,7 @@ const GAP = 2;
 /** 只有键盘聚焦才显示（程序聚焦，如弹窗自动聚焦关闭按钮，不出 Tooltip）；不支持 :focus-visible 的环境按聚焦处理 */
 const keyboardFocus = (el: EventTarget) => { try { return (el as Element).matches(':focus-visible'); } catch { return true; } };
 
-export function Tooltip({ content, direction = 'bottom', delay = 150, nowrap, arrow = false, open: forceOpen, disabled, className, children }: TooltipProps) {
+export function Tooltip({ content, direction = 'bottom', delay = 150, nowrap, arrow = false, open: forceOpen, hoverable, disabled, className, children }: TooltipProps) {
   const [shown, setShown] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; off: boolean; dir: TooltipDirection } | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
@@ -89,9 +90,11 @@ export function Tooltip({ content, direction = 'bottom', delay = 150, nowrap, ar
       {visible && createPortal(
         <div
           ref={bubble}
+          onMouseEnter={hoverable ? () => clearTimeout(timer.current) : undefined}
+          onMouseLeave={hoverable ? hide : undefined}
           id={id}
           role="tooltip"
-          className={cx('wiz-tooltip', `wiz-tooltip--${pos?.dir ?? direction}`, nowrap && 'is-nowrap', arrow && 'has-arrow')}
+          className={cx('wiz-tooltip', hoverable && 'is-hoverable', `wiz-tooltip--${pos?.dir ?? direction}`, nowrap && 'is-nowrap', arrow && 'has-arrow')}
           style={pos ? { top: pos.top, left: pos.left, visibility: pos.off ? 'hidden' : undefined } : { position: 'fixed', top: 0, left: 0, visibility: 'hidden' }}
         >
           <div className="wiz-tooltip__bubble">{content}</div>

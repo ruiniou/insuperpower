@@ -3,7 +3,7 @@ import { EmptyState, IconButton, OUTLINE_KIND_ICON, OutlineRow, PanelHead, Pane,
 import { rvCommit } from '../../store/actions';
 import { S } from '../../store/selectors';
 import { useDb } from '../../store/store';
-import { sendToCopilot } from '../../copilotBus';
+import { publishComments, submitComments } from '../../copilotBus';
 import { CommentBar, CommentBubble, useCommentMode } from './CommentMode';
 import { ReviewHeader, type LockSpec } from './ReviewHeader';
 import { useReviewNav } from './nav';
@@ -96,20 +96,19 @@ export function ReviewShellPage({ eid }: { eid: string }) {
   // ---- Comment 模式：进入时结束编辑、清掉选中，右侧回到页签视图 ----
   const cm = useCommentMode(work, out.id, () => { endEdit(); setSel(null); });
   const outLabel = `${typeLabel(out.no, out.type)} ${out.no}`;
-  const sendComments = () => {
-    const ds = cm.drafts;
-    if (!ds.length) return;
-    sendToCopilot({
-      label: `${ds.length} comment${ds.length > 1 ? 's' : ''} · ${outLabel}`,
-      tags: ds.map((d, i) => `${i + 1} ${d.label}`),
-      content: ds.map((d, i) => `${i + 1}. ${d.text}`).join('\n'),
-      reply: `Received ${ds.length} comment${ds.length > 1 ? 's' : ''} on ${outLabel}. Checking the objects they point to.`,
-      request: { eventId: eid, step: 'shell', output: out.no, comments: ds.map(({ objectType, objectId, label, text }) => ({ objectType, objectId, label, text })) },
+  const { drafts, on: commenting } = cm;
+  useEffect(() => {
+    if (!commenting || !drafts.length) return;
+    publishComments({
+      request: { eventId: eid, step: 'shell', output: out.no, comments: drafts },
+      outputLabel: outLabel,
+      remove: cm.clear,
+      finish: () => { cm.clear(); cm.close(); },
     });
-    nav?.openCopilot();
-    cm.close();
-    cm.clear();
-  };
+    return () => publishComments(null);
+  }, [commenting, drafts, eid, out.id, out.no, outLabel]);
+
+  const sendComments = () => { nav?.openCopilot(); submitComments(); };
 
   return (
     <>

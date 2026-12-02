@@ -37,3 +37,7 @@
 
 - 输入框最大高度、发送与停止行为见 `docs/prompt-input.md`。
 - Markdown 元素、代码块与代码高亮见 `docs/markdown.md`。
+
+### Mock Shell 批注
+
+Comment 模式中，PromptInput 用一个计数标签汇总当前批注，悬停查看批注对象和全文，移除标签会清空整组草稿。浮条 Send 和输入框发送均提交当前输出的批注及补充指令。UserChat 的 `comments` 变体在消息上方 4px 显示同款只读计数标签，正文保留按序编号的意见。

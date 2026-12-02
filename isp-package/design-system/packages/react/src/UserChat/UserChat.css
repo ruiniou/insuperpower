@@ -37,3 +37,4 @@
 .wiz-user-chat--only-file .wiz-user-chat__file-icon { font-size: 14px; }
 .wiz-user-chat__only-file { display: inline-flex; align-items: center; gap: var(--wiz-spacing-xs); white-space: nowrap; }
 .wiz-user-chat__text { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.wiz-user-chat-comments { display: flex; flex-direction: column; align-items: flex-end; gap: var(--wiz-spacing-xs); max-width: 100%; }

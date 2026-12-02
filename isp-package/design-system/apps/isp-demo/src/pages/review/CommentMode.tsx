@@ -168,12 +168,12 @@ export function CommentBar({ cm, onSend }: { cm: CommentMode; onSend: () => void
   if (!cm.on || !n) return null;
   return (
     <div className="rv-cmbar" role="toolbar" aria-label="Comments">
-      <span className="rv-cmbar__count"><span className="rv-cm-pin" aria-hidden="true">{n}</span>{n === 1 ? '1 comment' : `${n} comments`}</span>
+      <span className="rv-cmbar__count">{n === 1 ? '1 comment' : `${n} comments`}</span>
       <span className="rv-cmbar__acts">
-        <IconButton size="medium" icon="ri-delete-bin-line" aria-label="Clear all comments" title="Clear all" onClick={cm.clear} />
-        <IconButton size="medium" icon="ri-close-line" aria-label="Exit Comment mode" title="Exit" onClick={cm.close} />
+        <IconButton size="small" icon="ri-delete-bin-line" aria-label="Clear all comments" title="Clear all" onClick={cm.clear} />
+        <IconButton size="small" icon="ri-close-line" aria-label="Exit Comment mode" title="Exit" onClick={cm.close} />
         <span className="rv-cmbar__sep" aria-hidden="true" />
-        <Button variant="primary" size="small" onClick={onSend}>Add to Copilot</Button>
+        <Button variant="primary" size="small" onClick={onSend}>Send</Button>
       </span>
     </div>
   );

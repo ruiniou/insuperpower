@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { lastCopilotRequest, onCopilotInbox, resetCopilotInbox, takeCopilotInbox, type CopilotInboxItem } from '../../copilotBus';
+import { within, fireEvent, render, screen } from '@testing-library/react';
+import { CopilotPanel } from '../../CopilotPanel';
 import { resetReviewUi } from '../../store/review';
 import { S } from '../../store/selectors';
 import { resetDb } from '../../store/store';
 import { ReviewShellPage } from './ReviewShellPage';
 
 const EID = 'EVT-003';
-beforeEach(() => { resetDb(); resetReviewUi(); resetCopilotInbox(); const e = S.event(EID)!; e.flow.st.toc = 'locked'; e.flow.st.shell = 'review'; });
+beforeEach(() => { resetDb(); resetReviewUi(); const e = S.event(EID)!; e.flow.st.toc = 'locked'; e.flow.st.shell = 'review'; });
 const toggle = () => screen.getByRole('button', { name: 'Comment' });
 const bar = () => screen.queryByRole('toolbar', { name: 'Comments' });
 const bubble = () => screen.queryByRole('dialog');
@@ -75,22 +75,18 @@ describe('Shell Comment 模式（handoff 21）', () => {
     expect(bar()!.textContent).toContain('1 comment');
   });
 
-  it('发送：编号标签 + 编号意见，带对象 id；模式关闭、清空', () => {
-    const got: CopilotInboxItem[] = [];
-    const off = onCopilotInbox(() => got.push(...takeCopilotInbox()));
-    render(<ReviewShellPage eid={EID} />);
+  it.each(['floating', 'composer'])('从 %s 发送完整批注与补充指令', (entry) => {
+    render(<><ReviewShellPage eid={EID} /><CopilotPanel route={{ name: 'studies' }} onClose={() => undefined} /></>);
     fireEvent.click(toggle());
     add(row('g-q1-l1'), 'Check levels');
     add(document.querySelector('[data-cm="sapPara"]')!, 'Wrong paragraph');
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Add to Copilot' })); });
-    off();
-    expect(got).toHaveLength(1);
-    expect(got[0].tags[1]).toMatch(/^2 SAP P\d+$/);
-    expect(got[0].content).toBe('1. Check levels\n2. Wrong paragraph');
-    const req = lastCopilotRequest()!;
-    expect(req).toMatchObject({ eventId: EID, step: 'shell' });
-    expect(req.comments[0]).toMatchObject({ objectType: 'row', objectId: 'g-q1-l1', text: 'Check levels' });
-    expect(req.comments[0].label).toContain(' › ');
+    expect(screen.getByRole('button', { name: 'Remove 2 comments' })).toBeTruthy();
+    const box = screen.getByPlaceholderText('Ask Copilot');
+    fireEvent.change(box, { target: { value: 'Fix both' } });
+    if (entry === 'floating') fireEvent.click(within(bar()!).getByRole('button', { name: 'Send' }));
+    else fireEvent.keyDown(box, { key: 'Enter' });
+    expect(screen.getByText(/1\. Check levels\s+2\. Wrong paragraph\s+Fix both/)).toBeTruthy();
+    expect(document.querySelectorAll('.wiz-user-chat-comments .wiz-comment-summary')).toHaveLength(1);
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(toggle());
     expect(bar()).toBeNull();

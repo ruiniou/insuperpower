@@ -5,6 +5,7 @@ import {
 import { cx } from '../cx';
 import { AIAttachmentThumbnail } from '../AIAttachmentThumbnail/AIAttachmentThumbnail';
 import { AttachedItemsChips } from '../AttachedItemsChips/AttachedItemsChips';
+import { CommentSummary, type CommentSnapshot } from '../UserChat/CommentSummary';
 import './PromptInput.css';
 
 /** 单行行高 20（Body 1：14px），8 行 = 160px；与 CSS 的 --wiz-prompt-line 一致 */
@@ -60,6 +61,8 @@ export interface PromptInputProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** disabled 时的提示 */
   disabledPlaceholder?: string;
   attachments?: PromptAttachment[];
+  comments?: CommentSnapshot[];
+  onRemoveComments?: () => void;
   contextItems?: PromptContextItem[];
   onRemoveContext?: (id: string) => void;
   /** 附件上限，默认 5；达到上限后附件入口禁用 */
@@ -79,14 +82,14 @@ export function PromptInput({
   value: valueProp, defaultValue = '', onChange, onSend, onStop,
   running = false, runningText = 'AI analysis in progress', stopping = false, disabled = false,
   placeholder, disabledPlaceholder = 'Historical session is read-only',
-  attachments = [], contextItems = [], onRemoveContext, maxAttachments = 5, onAttach, onRemoveAttachment, onPreviewAttachment, onMention,
+  attachments = [], comments = [], onRemoveComments, contextItems = [], onRemoveContext, maxAttachments = 5, onAttach, onRemoveAttachment, onPreviewAttachment, onMention,
   maxRows = 8, previewState, className, ...rest
 }: PromptInputProps) {
   const [inner, setInner] = useState(defaultValue);
   const controlled = valueProp !== undefined;
   const value = controlled ? valueProp : inner;
   const ref = useRef<HTMLTextAreaElement>(null);
-  const hasContext = contextItems.length > 0;
+  const hasContext = contextItems.length > 0 || comments.length > 0;
   const hasAttachments = attachments.length > 0 || hasContext;
   const uploading = attachments.some((a) => a.status === 'uploading');
   const canSend = !disabled && !stopping && !uploading && (value.trim().length > 0 || hasAttachments);
@@ -150,6 +153,7 @@ export function PromptInput({
     <div {...rest} className={classes}>
       {hasContext && (
         <div className="wiz-prompt__context">
+          {comments.length > 0 && <CommentSummary comments={comments} onRemove={onRemoveComments} />}
           {contextItems.map((c) => (
             <AttachedItemsChips key={c.id} itemName={c.label} icon={c.icon ?? 'ri-chat-3-line'} title={c.title} onRemove={() => onRemoveContext?.(c.id)} />
           ))}

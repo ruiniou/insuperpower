@@ -8,7 +8,7 @@
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| UserChat | 用户消息气泡，可带文件、标签。Comments 变体在气泡上方 2px 展示只读批注标签 | 稳定 |
+| UserChat | 用户消息气泡，可带文件、标签。Comments 变体在气泡上方 4px 展示只读批注标签 | 稳定 |
 | PureText | AI 纯文本回复（Markdown，13px，无内边距） | 稳定 |
 | Markdown | 把 Markdown 渲染为 Wiz 样式；元素组件 MarkdownHeading / Link / InlineCode / Callout / Blockquote / Divider / TaskItem / Table / CodeBlock / Image / Citation / Footnote（目录 `markdown/`，规则见 `docs/markdown.md`） | 稳定 |
 | ChatStream | 对话区：消息列表、自动滚动、底部固定区（放 PromptInput） | 稳定 |

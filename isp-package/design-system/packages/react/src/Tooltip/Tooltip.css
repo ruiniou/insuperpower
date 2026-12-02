@@ -11,3 +11,5 @@
 .wiz-tooltip--bottom .wiz-tooltip__arrow { border-width: 0 3.5px 4px; border-bottom-color: var(--wiz-grey-100); }
 .wiz-tooltip--left .wiz-tooltip__arrow { border-width: 3.5px 0 3.5px 4px; border-left-color: var(--wiz-grey-100); }
 .wiz-tooltip--right .wiz-tooltip__arrow { border-width: 3.5px 4px 3.5px 0; border-right-color: var(--wiz-grey-100); }
+
+.wiz-tooltip.is-hoverable { pointer-events: auto; }

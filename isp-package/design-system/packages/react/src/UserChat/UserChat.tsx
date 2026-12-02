@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
+import { CommentSummary } from './CommentSummary';
 import './UserChat.css';
 
 /**
@@ -12,6 +13,7 @@ export interface UserChatProps extends Omit<HTMLAttributes<HTMLDivElement>, 'con
   content?: string;
   /** 附件文件名（显示为带 Excel 图标的小块，位于文字上方） */
   files?: string[];
+  comments?: { label: string; text: string }[];
   /** 引用的标签（如 TC-001） */
   tags?: string[];
   /** 标签是否展开；不传则内部不自管，由调用方控制（默认折叠） */
@@ -22,12 +24,18 @@ export interface UserChatProps extends Omit<HTMLAttributes<HTMLDivElement>, 'con
 }
 
 export function UserChat({
-  content, files = [], tags = [], tagsExpanded = false, maxCollapsedTags = 4, onToggleTags, className, ...rest
+  content, comments, files = [], tags = [], tagsExpanded = false, maxCollapsedTags = 4, onToggleTags, className, ...rest
 }: UserChatProps) {
   const onlyFile = !content && files.length > 0 && tags.length === 0;
   const shownTags = tagsExpanded ? tags : tags.slice(0, maxCollapsedTags);
   const hidden = tags.length - shownTags.length;
   const hasChips = !onlyFile && (files.length > 0 || tags.length > 0);
+  if (comments?.length) return (
+    <div {...rest} className={cx('wiz-user-chat-comments', className)}>
+      <CommentSummary comments={comments} />
+      {content && <div className="wiz-user-chat"><p className="wiz-user-chat__text">{content}</p></div>}
+    </div>
+  );
   return (
     <div {...rest} className={cx('wiz-user-chat', onlyFile && 'wiz-user-chat--only-file', className)}>
       {onlyFile ? (
