@@ -81,10 +81,11 @@ describe('Shell 编辑器', () => {
     fireEvent.blur(input);
     expect(outputDef(EID, 'i1').title).toBe('Demographics');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revise' }));
+    // 人群在标题上点开局部修改层：选值 + 受影响结果 + Apply，不填原因
+    fireEvent.click(screen.getByRole('button', { name: 'Change analysis population' }));
+    expect(screen.getByText(/This output 14\.1\.3\.1: title, Output spec and \d+ result rows/)).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'None' }));
-    fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Per sponsor' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply revision' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(outputDef(EID, 'i1')).toEqual({ title: 'Demographics', pop: '' });
     expect(within(tt).getByText('Demographics')).toBeTruthy();
     expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Results')).toBe(true);
@@ -148,6 +149,49 @@ describe('Shell 编辑器', () => {
     fireEvent.click(document.querySelectorAll('.rv-sb__iss')[0] as HTMLElement);
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(document.querySelector('.rv-src .rv-para.is-focus')?.id).toBe('sap-P181');
+  });
+
+  it('行的适用条件在行上修改：从行菜单打开，可一键用 SAP 条件；依据面板只读、无 Revise 表单', () => {
+    render(<ReviewShellPage eid={EID} />);
+    const row = document.getElementById('row-g-q3')!;
+    fireEvent.click(row);
+    expect(screen.queryByRole('button', { name: 'Revise' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /Reason/ })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: /Row actions/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add condition' }));
+    expect(screen.getByText(/"Of childbearing potential, n \(%\)" and its 2 sub-rows/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Use "Females only"' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(within(row).getByRole('button', { name: 'Change condition' }).textContent).toBe('(Females only)');
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Condition')).toBe(false);
+  });
+
+  it('脚注与结果表达在 Shell 上编辑：脚注手柄改范围 / 删除，行菜单加脚注，工具条切换结果表达；依据面板无可编辑控件', () => {
+    render(<ReviewShellPage eid={EID} />);
+    // 行菜单加脚注：新脚注关联到该变量块并进入编辑
+    const sex = document.getElementById('row-g-q2')!;
+    fireEvent.click(sex);
+    fireEvent.click(within(sex).getByRole('button', { name: /Row actions/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add footnote' }));
+    const fld = screen.getByRole('textbox', { name: 'Footnote' });
+    fireEvent.change(fld, { target: { value: 'Sex as reported at screening.' } }); fireEvent.blur(fld);
+    const added = hist(EID, 'i1')!.doc.foots.find((f) => f.text === 'Sex as reported at screening.')!;
+    expect(added.scope).toBe('g-q2');
+    expect(within(sex).getByText('1')).toBeTruthy(); // 行标签上的脚注编号
+    // 依据面板不再有结果表达、适用范围、Delete
+    expect(document.querySelector('.rv-sb .wiz-segmented')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Applies to' })).toBeNull();
+    // 脚注手柄：改范围为整份输出
+    const fn = document.getElementById('fn-' + added.id)!;
+    fireEvent.click(within(fn).getByRole('button', { name: 'Footnote actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Change scope' }));
+    expect(screen.getByText(/gets the footnote mark|applies to the whole output/)).toBeTruthy();
+    // 工具条结果表达：选中分类变量块后可用
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(sex);
+    fireEvent.click(within(screen.getByRole('toolbar', { name: 'Shell editing tools' })).getByRole('button', { name: 'n (%)' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '%' }));
+    expect(within(sex).getByText(/Sex, %/)).toBeTruthy();
   });
 
   it('Output spec 页签一次展示人群、记录范围、方法与来源', () => {

@@ -179,3 +179,4 @@ export type { MemberSelectProps, MemberOption } from './MemberSelect/MemberSelec
 export { useInertBackground } from './useInertBackground';
 export { ZoomControl } from './ZoomControl/ZoomControl';
 export type { ZoomControlProps, ZoomOption } from './ZoomControl/ZoomControl';
+export { useEdgeFit } from './useEdgeFit';

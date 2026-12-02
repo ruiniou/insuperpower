@@ -130,7 +130,7 @@
 .rv-sh__handle { position: absolute; z-index: 2; opacity: 0; transition: opacity 0.12s; font-family: var(--wiz-font-family-ui); font-weight: var(--wiz-font-weight-regular); text-align: left; }
 .rv-sh__handle--row { left: -22px; top: 50%; transform: translateY(-50%); }
 .rv-sh__handle--col { left: 50%; top: -12px; transform: translateX(-50%); }
-.rv-paper__row:hover > .rv-sh__handle, .rv-paper__hc:hover > .rv-sh__handle, .rv-paper__row.is-sel > .rv-sh__handle, .rv-paper__hc.is-sel > .rv-sh__handle, .rv-sh__handle.is-open, .rv-sh__handle:focus-within { opacity: 1; }
+.rv-paper__row:hover > .rv-sh__handle, .rv-paper__hc:hover > .rv-sh__handle, .rv-paper__fn:hover > .rv-sh__handle, .rv-paper__row.is-sel > .rv-sh__handle, .rv-paper__hc.is-sel > .rv-sh__handle, .rv-paper__fn.is-sel > .rv-sh__handle, .rv-sh__handle.is-open, .rv-sh__handle:focus-within { opacity: 1; }
 .rv-grip { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; margin: 0; padding: 0; border: 1px solid var(--wiz-grey-40); border-radius: var(--wiz-radius-xs); background: var(--wiz-main-white); color: var(--wiz-grey-80); font-size: 14px; line-height: 1; cursor: pointer; box-shadow: var(--wiz-shadow-button); }
 .rv-grip--row { width: 16px; height: 24px; }
 .rv-grip--col { width: 24px; height: 16px; }
@@ -139,7 +139,7 @@
 .rv-grip.is-on { border-color: var(--wiz-brand-blue-60); background: var(--wiz-brand-blue-60); color: var(--wiz-color-on-primary); }
 .rv-grip:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: 1px; }
 .rv-paper__fns { margin-top: 0; padding-top: var(--wiz-spacing-xs); border-top: 1px solid var(--wiz-grey-90); }
-.rv-paper__fn { padding: 2px 0; font-size: var(--wiz-text-label-size); }
+.rv-paper__fn { position: relative; padding: 2px 0; font-size: var(--wiz-text-label-size); }
 .rv-paper__add { margin-top: var(--wiz-spacing-xs); font-family: var(--wiz-font-family-ui); }
 
 /* 原位编辑框：对齐 Input small（圆角 4，默认 / Hover / Focus / Error）。
@@ -201,3 +201,19 @@
 /* 面板头里的纯图标按钮（28 宽、图标 16）向外悬挂 6px，图标与面板内容同一边缘 */
 .rv-hang-start { margin-left: calc(-1 * var(--wiz-spacing-xs-sm)); }
 .rv-hang-end { margin-right: calc(-1 * var(--wiz-spacing-xs-sm)); }
+
+/* 改变科学含义的局部修改层（人群、行的适用条件）：由纸面上的对象触发，不占右侧面板 */
+.rv-def { position: relative; display: inline; }
+.rv-def__trigger { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: inherit; cursor: pointer; text-decoration: underline dotted transparent; text-underline-offset: 3px; }
+.rv-def__trigger:hover, .rv-def__trigger[aria-expanded='true'] { text-decoration-color: currentColor; }
+.rv-def__trigger:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: 1px; border-radius: var(--wiz-radius-xs); }
+.rv-def__trigger.is-ghost { color: var(--wiz-color-text-muted); font-weight: var(--wiz-font-weight-regular); }
+.rv-def__anchor { display: inline-block; width: 0; }
+/* 浮层：相对触发文字定位，边缘检测由 useEdgeFit 处理；重置纸面的等宽字体与居中 */
+.rv-def__float { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: var(--wiz-spacing-xs); font-family: var(--wiz-text-body-2-family); font-size: var(--wiz-text-body-2-size); font-weight: var(--wiz-font-weight-regular); letter-spacing: var(--wiz-text-body-2-letter-spacing); line-height: var(--wiz-font-line-height-normal); text-align: left; white-space: normal; color: var(--wiz-color-text-primary); cursor: default; }
+.rv-def__float .wiz-popover { box-shadow: var(--wiz-shadow-popover); }
+.rv-def__body { display: flex; flex-direction: column; gap: var(--wiz-spacing-sm); padding: var(--wiz-spacing-xs) 0; }
+.rv-def__hint { color: var(--wiz-color-text-secondary); }
+.rv-def__suggest { display: flex; align-items: center; gap: var(--wiz-spacing-sm); color: var(--wiz-color-text-secondary); }
+.rv-def__impact { display: flex; flex-direction: column; gap: 2px; padding-top: var(--wiz-spacing-sm); border-top: 1px solid var(--wiz-color-border-subtle); color: var(--wiz-color-text-secondary); line-height: var(--wiz-font-line-height-relaxed); }
+.rv-def__impact > span:first-child { color: var(--wiz-color-text-primary); font-weight: var(--wiz-font-weight-medium); }

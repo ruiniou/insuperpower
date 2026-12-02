@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Button, EmptyState, IconButton, Input, KeyValueRow, PanelHead, SegmentedControl, Select, Splitter, Tabs } from '@wiz/react';
+import { Button, EmptyState, IconButton, Input, KeyValueRow, PanelHead, Splitter, Tabs } from '@wiz/react';
 import type { Ed } from './ShellCanvas';
-import { BASIS, FMTS, FMT_RE, POPS, SPEC, dispLabel, insertAt, issuesOf, makeGroup, nodeInfo, popName, reqOf, type Issue, type PopKey, type SRow, type ShellDoc } from './shellModel';
+import { BASIS, SPEC, insertAt, issuesOf, makeGroup, nodeInfo, popName, type Issue, type PopKey, type SRow, type ShellDoc } from './shellModel';
 import { PARAS } from './tocMock';
 import type { ShellTab } from './shellStore';
 import type { TocOutput } from './tocMock';
@@ -50,13 +50,9 @@ interface Props {
   onSplitEnd: () => void;
 }
 
-/** 右侧面板：无选中时为 Review points / Output spec 两个页签；选中对象后显示它的依据、问题与修复动作 */
+/** 右侧面板：无选中时为 Review points / Output spec 两个页签；选中对象后显示它的依据、问题与修复动作。
+ *  面板只解释、不编辑（ds-5.0 §2.2.3）：唯一的操作是 Issues 的就地修复；其余编辑都在 Shell 对象上（原位改字、手柄菜单、工具条、局部修改层） */
 export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, split, onSplit, onSplitStart, onSplitEnd }: Props) {
-  /** 修订表单只对打开它的对象生效；选中别的对象即收起 */
-  const [reviseFor, setReviseFor] = useState<string | null>(null);
-  const [cond, setCond] = useState('');
-  const [reason, setReason] = useState('');
-  const [rpop, setRpop] = useState<PopKey>('FAS');
   const [levels, setLevels] = useState('');
   const doc = ed?.doc;
   const info = doc && ed ? nodeInfo(doc, ed.sel) : null;
@@ -106,12 +102,7 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
   };
 
   const pickIssue = (i: Issue) => { ed?.select(i.node, i.refs); };
-  const revise = !!ed && reviseFor !== null && reviseFor === ed.sel;
-    const openRevise = (target: string) => {
-    const r = doc?.rows.find((x) => x.id === target);
-    setCond(r?.condition ?? ''); setReason(''); setRpop(doc?.pop ?? 'FAS'); setReviseFor(target);
-  };
-  const back = () => { ed?.select(null); setReviseFor(null); };
+  const back = () => { ed?.select(null); };
   const frame = (top: ReactNode) => (
     <aside className="rv-sb" id="shell-rt" aria-label="Basis">
       <div className="rv-sb__top" style={{ height: split }}>{top}</div>
@@ -122,27 +113,12 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
 
   // ---- 选中对象 ----
   if (ed && doc && info) {
-    const grp = info.row?.kind === 'group' ? info.row : null;
-    const fmt = grp?.label.match(FMT_RE)?.[1];
-    const foot = info.foot;
     const mine = issues.filter((i) => i.node === ed.sel);
-    const scopes = doc.kind === 'listing'
-      ? doc.cols.map((c) => ({ value: c.id, label: 'Field: ' + c.label }))
-      : doc.rows.filter((r) => r.kind === 'group').map((r) => ({ value: r.id, label: dispLabel(r) }));
-    const applyRevise = () => {
-      if (info.kind === 'title') {
-        if (rpop !== doc.pop) ed.commit({ ...doc, pop: rpop, popReason: rpop === 'FAS' ? '' : reason.trim(), popFrom: doc.popFrom ?? doc.pop }, 'title');
-      } else if (grp) {
-        const q = reqOf(grp.req), match = !!q && (q.cond ?? '') === cond.trim();
-        ed.commit({ ...doc, rows: doc.rows.map((x) => (x.id === grp.id ? { ...x, condition: cond.trim(), basis: match ? 'req' : 'human', reason: match ? '' : reason.trim() } : x)) }, grp.id);
-      }
-      setReviseFor(null);
-    };
     return frame(<>
           <PanelHead leading={<IconButton size="medium" className="rv-hang-start" icon="ri-arrow-left-s-line" aria-label={'Back to ' + TAB_LABEL[tab]} title={'Back to ' + TAB_LABEL[tab]} onClick={back} />}
             title={<span title={info.name}>{info.name}</span>} />
           <div className="rv-sb__body">
-            {!revise ? <>
+            <>
               <KeyValueRow label="Basis type" {...KV}><span className={info.basis === 'unknown' ? 'rv-kind' : undefined}>{BASIS[info.basis]}</span></KeyValueRow>
               <KeyValueRow label="Meaning" {...KV}>{info.meaning}</KeyValueRow>
               {info.refs.length > 0 && <KeyValueRow label="Basis" {...KV}><div className="rv-quotes">{info.refs.map((p) => <SapExcerpt key={p} para={p} term={termOf(info.refNote)} onOpen={onJump} />)}</div></KeyValueRow>}
@@ -159,44 +135,7 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
                   </div>
                 </KeyValueRow>
               )}
-              {fmt && (
-                <KeyValueRow label="Result format" {...KV}>
-                  <SegmentedControl aria-label="Result format" items={FMTS.map((m) => ({ value: m, label: m, disabled: !canEdit }))} value={fmt}
-                    onChange={(m) => grp && ed.commit({ ...doc, rows: doc.rows.map((x) => (x.id === grp.id ? { ...x, label: x.label.replace(FMT_RE, ', ' + m) } : x)) }, grp.id)} />
-                </KeyValueRow>
-              )}
-              {foot && (
-                <KeyValueRow label="Applies to" {...KV}>
-                  <Select size="small" aria-label="Applies to" disabled={!canEdit} options={[{ value: 'all', label: 'Whole output' }, ...scopes]}
-                    value={scopes.some((o) => o.value === foot.scope) ? foot.scope : 'all'}
-                    onChange={(v) => ed.commit({ ...doc, foots: doc.foots.map((x) => (x.id === foot.id ? { ...x, scope: v } : x)) }, 'foot:' + foot.id)} />
-                </KeyValueRow>
-              )}
-              {canEdit && (grp || info.kind === 'title' || foot) && (
-                <div className="rv-sb__foot">
-                  {grp && <Button size="small" onClick={() => openRevise(grp.id)}>Revise</Button>}
-                  {info.kind === 'title' && <Button size="small" onClick={() => openRevise('title')}>Revise</Button>}
-                  {foot && <Button size="small" variant="danger" onClick={() => ed.commit({ ...doc, foots: doc.foots.filter((x) => x.id !== foot.id) }, null)}>Delete</Button>}
-                </div>
-              )}
-            </> : <>
-              <KeyValueRow label="Scope" {...KV}>{grp ? `"${grp.label}" and its ${doc.rows.filter((x) => x.of === grp.id).length} sub-rows` : 'Title and analysis population'}</KeyValueRow>
-              <div className="rv-sb__form">
-                {grp && <Input size="small" label="Applies when" placeholder="e.g. Females only; leave empty for no condition" value={cond} onChange={(e) => setCond(e.target.value)} />}
-                {info.kind === 'title' && (
-                  <div className="rv-sb__field">
-                    <span className="rv-sb__lbl wiz-text-caption" id="rv-pop-lbl">Analysis population</span>
-                    <SegmentedControl aria-labelledby="rv-pop-lbl" items={[...(Object.keys(POPS) as PopKey[]).map((k) => ({ value: k, label: k })), { value: '', label: 'None' }]} value={rpop} onChange={(v) => setRpop(v as PopKey)} />
-                  </div>
-                )}
-                <Input size="small" label="Reason" required hint="Recorded in the audit trail" value={reason} onChange={(e) => setReason(e.target.value)} />
-                <KeyValueRow label="Impact" {...KV}>{info.kind === 'title' ? `This output ${out.no}: title, Output spec and every result that uses the population` : `This output ${out.no}`}</KeyValueRow>
-              </div>
-              <div className="rv-sb__foot">
-                <Button size="small" onClick={() => setReviseFor(null)}>Cancel</Button>
-                <Button size="small" variant="primary" status={reason.trim() ? 'default' : 'disable'} onClick={applyRevise}>Apply revision</Button>
-              </div>
-            </>}
+            </>
           </div>
     </>);
   }
@@ -221,8 +160,7 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
                 </ul>
           )}
           {tab === 'spec' && <>
-            <KeyValueRow label="Population" {...KV}
-              action={canEdit ? <Button size="small" onClick={() => { ed!.select('title', ['P180']); openRevise('title'); }}>Revise</Button> : undefined}>
+            <KeyValueRow label="Population" {...KV}>
               <span>{popName(pop) || 'Not set'} <Refs ids={out.popSrc} onJump={onJump} /></span>
               {doc?.popFrom !== undefined && doc.popFrom !== doc.pop && <span className="rv-sb__warn wiz-text-caption">Changed from {popName(doc.popFrom) || 'none'}. Results that use it need checking.</span>}
             </KeyValueRow>
