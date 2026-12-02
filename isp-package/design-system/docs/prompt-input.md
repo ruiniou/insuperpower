@@ -55,7 +55,14 @@
 - 点击缩略图前后有轻微按压缩放（0.98）。
 - 文件类附件用 Attached Items Chips：Default 白底，悬停 grey-20 底；图标 + 文件名 + 关闭；文件名过长省略。
 
-## 6. Prompt Shortcut
+## 6. 引用上下文（contextItems）
+
+- 页面带入的上下文（如 Comment 模式圈选的批注）用 `contextItems` 传入，以 Attached Items Chips 排在文字上方；图标默认 `ri-chat-3-line`，品牌蓝（chip 的 `--wiz-chip-icon-color` 钩子）。
+- 每个 chip 可移除（`onRemoveContext`）；`title` 放上下文全文，悬停可看。
+- 有上下文时不写文字也能发送；调用方把上下文与文字合成一条消息，发送后清空上下文。有上下文时占位建议写「Add a prompt (optional)」。
+- 有上下文时按 With Attachments 布局（文字区最小一行）。
+
+## 7. Prompt Shortcut
 
 - 三态：Default、Hover（描边 1 品牌蓝 + 按钮阴影）、Disable（文字 grey-50，不可点）。
 - 有 `description` 时变为两行、宽度撑满容器；无描述时按内容宽度。

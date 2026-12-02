@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button, EmptyState, IconButton, Input, KeyValueRow, PanelHead, Splitter, Tabs } from '@wiz/react';
 import type { Ed } from './ShellCanvas';
+import { cmAttrs, type CmMarks } from './CommentMode';
 import { BASIS, SPEC, insertAt, issuesOf, makeGroup, nodeInfo, popName, type Issue, type PopKey, type SRow, type ShellDoc } from './shellModel';
 import { PARAS } from './tocMock';
 import type { ShellTab } from './shellStore';
@@ -48,11 +49,13 @@ interface Props {
   onSplit: (delta: number) => void;
   onSplitStart: () => void;
   onSplitEnd: () => void;
+  /** Comment 模式：Review point 条目与 Output spec 字段带锚点属性与序号 */
+  cm?: CmMarks;
 }
 
 /** 右侧面板：无选中时为 Review points / Output spec 两个页签；选中对象后显示它的依据、问题与修复动作。
  *  面板只解释、不编辑（ds-5.0 §2.2.3）：唯一的操作是 Issues 的就地修复；其余编辑都在 Shell 对象上（原位改字、手柄菜单、工具条、局部修改层） */
-export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, split, onSplit, onSplitStart, onSplitEnd }: Props) {
+export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, split, onSplit, onSplitStart, onSplitEnd, cm }: Props) {
   const [levels, setLevels] = useState('');
   const doc = ed?.doc;
   const info = doc && ed ? nodeInfo(doc, ed.sel) : null;
@@ -153,20 +156,20 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
               : n === 0 ? <EmptyState title="No open review points" />
                 : <ul className="rv-sb__list">
                   {issues.map((i) => (
-                    <li key={i.id}><button type="button" className="rv-sb__iss wiz-text-body-2" onClick={() => pickIssue(i)}>
+                    <li key={i.id}><button type="button" className="rv-sb__iss wiz-text-body-2" {...cmAttrs(cm, 'reviewPoint', i.id, 'Review point › ' + i.kind)} onClick={() => pickIssue(i)}>
                       <span className="rv-kind wiz-text-caption">{i.kind}</span><span>{i.text}</span>
                     </button></li>
                   ))}
                 </ul>
           )}
           {tab === 'spec' && <>
-            <KeyValueRow label="Population" {...KV}>
+            <KeyValueRow label="Population" {...KV} {...cmAttrs(cm, 'specField', 'population', 'Output spec › Population')}>
               <span>{popName(pop) || 'Not set'} <Refs ids={out.popSrc} onJump={onJump} /></span>
               {doc?.popFrom !== undefined && doc.popFrom !== doc.pop && <span className="rv-sb__warn wiz-text-caption">Changed from {popName(doc.popFrom) || 'none'}. Results that use it need checking.</span>}
             </KeyValueRow>
-            <KeyValueRow label="Inclusion & records returned" {...KV}><span>{out.scope} <Refs ids={out.scopeSrc} onJump={onJump} /></span></KeyValueRow>
-            <KeyValueRow label="Method" {...KV}>{spec?.method ?? out.present}</KeyValueRow>
-            <KeyValueRow label="Source" {...KV}>
+            <KeyValueRow label="Inclusion & records returned" {...KV} {...cmAttrs(cm, 'specField', 'scope', 'Output spec › Inclusion & records returned')}><span>{out.scope} <Refs ids={out.scopeSrc} onJump={onJump} /></span></KeyValueRow>
+            <KeyValueRow label="Method" {...KV} {...cmAttrs(cm, 'specField', 'method', 'Output spec › Method')}>{spec?.method ?? out.present}</KeyValueRow>
+            <KeyValueRow label="Source" {...KV} {...cmAttrs(cm, 'specField', 'source', 'Output spec › Source')}>
               <span className="rv-sb__src">
                 <span>SAP §4.2.3 <Refs ids={spec?.src ?? out.popSrc} onJump={onJump} /></span>
                 {spec?.rules.map((r) => <span key={r} className="rv-sb__muted wiz-text-caption">{r}</span>)}

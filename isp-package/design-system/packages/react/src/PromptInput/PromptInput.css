@@ -18,6 +18,8 @@
 }
 .wiz-prompt--disabled { background: var(--wiz-agent-canvas); box-shadow: 0 0 0 0.5px var(--wiz-grey-40); }
 
+.wiz-prompt__context { display: flex; flex-wrap: wrap; gap: var(--wiz-spacing-sm); --wiz-chip-icon-color: var(--wiz-color-primary); }
+.wiz-prompt__context .wiz-chip { max-width: 100%; }
 .wiz-prompt__attachments { display: flex; gap: var(--wiz-spacing-sm); flex-wrap: wrap; padding: 6px 6px 0 0; margin: -6px -6px 0 0; }
 
 .wiz-prompt__area { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }

@@ -3,12 +3,14 @@ import { EmptyState, IconButton, OUTLINE_KIND_ICON, OutlineRow, PanelHead, Pane,
 import { rvCommit } from '../../store/actions';
 import { S } from '../../store/selectors';
 import { useDb } from '../../store/store';
+import { sendToCopilot } from '../../copilotBus';
+import { CommentBar, CommentBubble, useCommentMode } from './CommentMode';
 import { ReviewHeader, type LockSpec } from './ReviewHeader';
 import { useReviewNav } from './nav';
 import { SapReader } from './SapReader';
 import { ShellBasisPanel } from './ShellBasisPanel';
 import { ShellCanvas, type Ed } from './ShellCanvas';
-import { issuesOf, outputOf, titleLine, type ShellDoc } from './shellModel';
+import { issuesOf, outputOf, titleLine, typeLabel, type ShellDoc } from './shellModel';
 import { cancelLive, commit, confirmScope, endLive, hist, live, outputDef, patchShell, redo, shellUi, undo, unconfirmed } from './shellStore';
 import { CHAPTERS, OUTPUTS, SAP_FILE, SECTION } from './tocMock';
 import './review.css';
@@ -35,6 +37,7 @@ export function ReviewShellPage({ eid }: { eid: string }) {
   const [dragging, setDragging] = useState(false);
   const [w, setW] = useState(ui.widths);
   const mid = useRef<HTMLDivElement>(null);
+  const work = useRef<HTMLDivElement>(null);
   useEffect(() => { ui.widths = w; }, [w, ui]);
   /** 换输出时清掉选中与编辑 */
   useEffect(() => { setSel(null); setEditing(null); }, [out.id]);
@@ -90,10 +93,28 @@ export function ReviewShellPage({ eid }: { eid: string }) {
   const openOutline = !outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="medium" className="rv-hang-start" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchShell(eid, { outlineOpen: true }); }} /> : undefined;
   const def = outputDef(eid, out.id);
 
+  // ---- Comment 模式：进入时结束编辑、清掉选中，右侧回到页签视图 ----
+  const cm = useCommentMode(work, out.id, () => { endEdit(); setSel(null); });
+  const outLabel = `${typeLabel(out.no, out.type)} ${out.no}`;
+  const sendComments = () => {
+    const ds = cm.drafts;
+    if (!ds.length) return;
+    sendToCopilot({
+      label: `${ds.length} comment${ds.length > 1 ? 's' : ''} · ${outLabel}`,
+      tags: ds.map((d, i) => `${i + 1} ${d.label}`),
+      content: ds.map((d, i) => `${i + 1}. ${d.text}`).join('\n'),
+      reply: `Received ${ds.length} comment${ds.length > 1 ? 's' : ''} on ${outLabel}. Checking the objects they point to.`,
+      request: { eventId: eid, step: 'shell', output: out.no, comments: ds.map(({ objectType, objectId, label, text }) => ({ objectType, objectId, label, text })) },
+    });
+    nav?.openCopilot();
+    cm.close();
+    cm.clear();
+  };
+
   return (
     <>
-      <ReviewHeader e={e} step="shell" lock={lock} />
-      <div className="rv-work">
+      <ReviewHeader e={e} step="shell" lock={lock} comment={{ on: cm.on, toggle: cm.toggle }} />
+      <div className={'rv-work' + (cm.on ? ' rv-cm' : '')} ref={work}>
         <Pane open={outlineOpen} width={w.outline} dragging={dragging}>
           <aside className="rv-ol" aria-label="Outline">
             <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="medium" className="rv-hang-end" aria-label="Close Outline" title="Close Outline" onClick={() => patchShell(eid, { outlineOpen: false })} />} />
@@ -111,24 +132,26 @@ export function ReviewShellPage({ eid }: { eid: string }) {
           {ed
             ? <ShellCanvas ed={ed} zoom={ui.zoom} setZoom={(z) => patchShell(eid, { zoom: z })} leading={openOutline}
                 onUndo={() => { undo(eid, out.id); pruneSel(); }} onRedo={() => { redo(eid, out.id); pruneSel(); }}
-                onConfirm={() => { endEdit(); confirmScope(eid, out.id); }} />
+                onConfirm={() => { endEdit(); confirmScope(eid, out.id); }} commenting={cm.on} cm={cm.marks} />
             : <section className="rv-sh" aria-label="Shell">
                 <PanelHead leading={openOutline} icon={OUTLINE_KIND_ICON[kindOf(out.no)]} title={out.no} />
                 <div className="rv-pending"><EmptyState title="No Shell draft for this output" description="This demo includes Shell drafts for 14.1.3.1 and 16.2.3.1 only." /></div>
               </section>}
+          <CommentBar cm={cm} onSend={sendComments} />
         </div>
         <Splitter size={0} reverse value={w.rt} min={320} max={560} aria-label="Resize basis panel" onResize={(d) => resize('rt', d)} onResizeStart={() => setDragging(true)} onResizeEnd={() => setDragging(false)} />
         <div style={{ width: w.rt }} className="rv-sb-wrap">
-          <ShellBasisPanel key={out.id} ed={ed} out={out} pop={def.pop} tab={ui.tab} setTab={(t) => patchShell(eid, { tab: t })} onJump={focus}
+          <ShellBasisPanel key={out.id} ed={ed} out={out} cm={cm.marks} pop={def.pop} tab={ui.tab} setTab={(t) => patchShell(eid, { tab: t })} onJump={focus}
             split={w.split} onSplit={(d) => setW((cur) => ({ ...cur, split: Math.max(160, Math.min(640, cur.split + d)) }))}
             onSplitStart={() => setDragging(true)} onSplitEnd={() => setDragging(false)}
             source={
               <section className="rv-src" aria-label="SAP source">
                 <PanelHead icon="ri-file-text-line" title="SAP source" meta={`v1.0, §${SECTION.no}`} />
-                <div className="rv-src__inset"><SapReader sel={out.id} cites={false} focusPara={focusPara} onPick={() => undefined} /></div>
+                <div className="rv-src__inset"><SapReader sel={out.id} cites={false} focusPara={focusPara} onPick={() => undefined} cm={cm.marks} /></div>
               </section>
             } />
         </div>
+        <CommentBubble cm={cm} root={work} />
       </div>
     </>
   );

@@ -268,10 +268,41 @@ M4 在文档类面板里这样适用：
 
 ## 1.11 Comment 模式（给 Copilot 的批注）
 
-目的：让用户就页面上任何内容（Shell 行列、TOC 条目、依据、Code 行、Log 行）快速写意见，攒在一起一次发给 Copilot，而不是逐条对话。
+目的：让用户圈选页面上的对象，在对象旁逐条写意见，攒齐后一次发给 Copilot，而不是逐条对话。当前只在 Shell step 提供。
 
 | 项 | 规则 | 等级 |
 | --- | --- | --- |
+| 入口 | Page Header 的 Comment 图标按钮（`ri-chat-3-line`，32），位于 Lock + Approve 左侧（D-1）；是开关，`aria-pressed` 反映状态，打开时 blue-20 底 + 品牌蓝图标。只在 Shell step 显示 | S |
+| 开关 | 退出模式（再点按钮、浮条 Exit 或 Esc）保留已添加的意见，再进入时恢复；退出期间画布不显示序号和虚线框。进入模式时结束原位编辑、清掉选中 | S |
+| 可选区域 | Shell 画布：标题块、列（点列头）、行、脚注（点到单元格归到所在行）。右侧工作区：Review point 条目、Output spec 字段、SAP 原文段落。页头、Outline、工具条、Copilot 不可选 | S |
+| 光标 | 可选区域内用批注光标：品牌蓝实心气泡、白色描边，热点在左下角的尖，`crosshair` 兜底；其余区域默认光标 | D |
+| 对象状态 | 悬停、气泡打开、已添加意见：1.5px 品牌蓝虚线框 + blue-10 底。列用整列框（列头顶边到最后一行）。已添加时加序号气泡：与光标同形（品牌蓝实心、白色描边、左下角为尖），白色数字；画布对象在纸面右侧页边、垂直居中，整列在列框右上角，右侧工作区对象在条目右上角。序号气泡悬停对象或气泡本身、以及气泡打开时：加深为 blue-80、放大 1.12 | S |
+| 模式中 | 点选只打开该对象的输入气泡，不触发原操作（捕获阶段拦截）；滚动和右侧页签切换照常。格式工具条整体禁用；原选中框、行列手柄、加脚注入口隐藏 | S |
+| 输入气泡 | 锚在对象下方点击处，随滚动跟随对象，边缘检测翻转 / 平移；宽 320。内容：头部为锚点标签（已添加时带序号）+ 关闭图标；多行输入（1 行起自动长高，最多 4 行，placeholder `Comment`，打开即聚焦）；底部左侧删除图标（仅已添加），右侧 Add（新）/ Save（已添加）。Enter 保存，Shift+Enter 换行；空意见不能添加。点别处或 Esc 放弃未保存的内容 | S |
+| 再次点选 | 点已添加的对象或其序号气泡，打开原气泡，可修改或删除；删除后后面的序号前移，画布同步 | S |
+| Esc | 分两层：气泡打开时先关气泡，再按一次退出模式 | S |
+| 底部浮条 | 画布区底部居中，至少 1 条意见时出现，不列出意见内容：序号气泡样式的计数 + `N comments`、清空（`ri-delete-bin-line`，Clear all）、退出（`ri-close-line`，Exit）、分隔线、`Add to Copilot`（primary）。无空状态、不写操作说明 | S |
+| 按钮 | 非 Primary 的操作（清空、退出、删除、关闭）用图标按钮 + Tooltip；Primary 保留文字 | D |
+| 锚点 | 每条意见记录 `{ n, objectType, objectId, label, text }`。`objectType`：title / column / row / footnote / reviewPoint / specField / sapPara；`objectId` 用模型 id（行列 id、脚注 id、SAP 段落号），不用文字片段；`label` 是给人看的路径，层级用 `›` 连接（如 `Race, n (%) › Category levels TBD`、`Column › Sequence 1`、`SAP P180`、`Review point › Condition`）；`n` 按添加顺序从 1 编号 | S |
+| 加入 Copilot（中间态） | 点 `Add to Copilot`：打开 Copilot（Outline 按 S-3 收起）、退出模式、清空画布上的意见；这批意见以一个上下文 chip（`N comments · Table 14.1.3.1`，悬停看全文，可移除）放进 Copilot 输入框，输入框获得焦点，占位 `Add a prompt (optional)`。可继续加入更多批次，每批一个 chip。移除 chip 即丢弃该批 | S |
+| 发送 | 在 Copilot 里发送（可不写 Prompt）：追加一条用户消息（`UserChat`）：`tags` 每条意见一个，文字为「序号 + 空格 + label」，超过 4 条用组件自带的 `+N` 折叠；`content` 每条一行 `N. 意见`，追加的 Prompt 另起一段。随后 thinking + 一句确认回复 | S |
+| 请求 | 给 Copilot 的请求带 `eventId`、step、当前输出编号，以及每条的 `objectType`、`objectId`、`label`、`text`；不传截图或 DOM | D |
+| 不做 | 批注持久化、批注列表与讨论串、回复 / 解决 / 重开、Post、已有批注的画布标记、多角色权限、TOC 与 Code step | — |
+
+--- | --- | --- |
+| 入口 | Page Header 的 Comment 图标按钮（`ri-chat-3-line`，32），位于 Lock + Approve 左侧（D-1）；是开关，`aria-pressed` 反映状态，打开时 blue-20 底 + 品牌蓝图标。只在 Shell step 显示 | S |
+| 开关 | 关闭模式（再点按钮或按 Esc）保留草稿，再打开时恢复；关闭期间画布不显示序号和虚线框。进入模式时结束原位编辑、清掉选中 | S |
+| 可选区域 | Shell 画布：标题块、列表头、行、脚注（点到单元格归到所在行）。右侧工作区：Review point 条目、Output spec 字段、SAP 原文段落。页头、Outline、工具条、Copilot 不可选 | S |
+| 光标 | 可选区域内用批注光标：20px 白底气泡，品牌蓝描边，热点在左下角的尖，`crosshair` 兜底；其余区域默认光标 | D |
+| 对象状态 | 悬停：1.5px 品牌蓝虚线框、blue-10 底、圆角。已选：保持虚线框与底色，加 20px 品牌蓝实心序号圆点（白色 11px/600）；画布对象的圆点在纸面右侧页边、垂直居中（列表头在格子右上角），右侧工作区对象在条目右上角 | S |
+| 模式中 | 点选只加入托盘，不触发原操作（捕获阶段拦截）；滚动和右侧页签切换照常。格式工具条整体禁用；原选中框、行列手柄、加脚注入口隐藏。再次点击已选对象不新增，托盘里对应输入框获得焦点 | S |
+| 锚点 | 每条草稿记录 `{ n, objectType, objectId, label, text }`。`objectType`：title / column / row / footnote / reviewPoint / specField / sapPara；`objectId` 用模型 id（行列 id、脚注 id、SAP 段落号），不用文字片段；`label` 是给人看的路径，层级用 `›` 连接（如 `Race, n (%) › Category levels TBD`、`Column › Sequence 1`、`SAP P180`、`Review point › Condition`）；`n` 按点选顺序从 1 编号，删除后重新编号，画布圆点同步 | S |
+| 托盘 | 浮在 Shell 画布区右下角（right / bottom 16），宽 360，最高为画布区的 60%，内部滚动，不盖住右侧工作区。至少 1 条草稿时才出现，无空状态、不写操作说明。头部 44：`New comments` + 条数，右侧收起 / 展开。每条：序号圆点、锚点标签（blue-10 底、品牌蓝 11px/500、单行截断、`title` 为完整路径）、多行输入（1 行起自动长高，最多 4 行，placeholder `Comment`，新加条目自动聚焦）、删除（`Remove comment N`）。底部 `Clear`（link）、`Send to Copilot`（primary） | S |
+| 发送 | 有条目即可发送，意见可空。发送后：打开 Copilot（Outline 按 S-3 收起）、关闭模式、清空托盘。对话里追加一条用户消息（`UserChat`）：`tags` 每条一个，文字为「序号 + 空格 + label」，超过 4 条用组件自带的 `+N` 折叠；`content` 每条意见一行 `N. 意见`，空意见跳过不占行，全空时只显示标签。随后 thinking + 一句确认回复 | S |
+| 请求 | 给 Copilot 的请求带 `eventId`、step、当前输出编号，以及每条的 `objectType`、`objectId`、`label`、`text`；不传截图或 DOM | D |
+| 不做 | 批注持久化、批注列表与讨论串、回复 / 解决 / 重开、Post、已有批注的画布标记、多角色权限、TOC 与 Code step | — |
+
+--- | --- | --- |
 | 入口 | Page Header 的 Comment 图标按钮（开关）。取代原来 More 菜单里的静态 Comments | S |
 | 模式中 | 悬停内容出现虚线框；点击不触发原操作，而是取该内容的文字作**锚点**加入一条评论 | S |
 | 浮条 | 主卡片底部居中的浮层，不占布局：标题 + 条数、关闭；每条 = 锚点标签 + 一行输入 + 移除；底部「清空」「发送给 Copilot」 | S |

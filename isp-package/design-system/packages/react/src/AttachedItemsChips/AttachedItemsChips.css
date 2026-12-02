@@ -6,7 +6,7 @@
 }
 .wiz-chip:hover, .wiz-chip.is-hover { background: var(--wiz-grey-20); }
 .wiz-chip__content { display: flex; align-items: center; gap: var(--wiz-spacing-xs-sm); min-width: 0; }
-.wiz-chip__icon { flex: none; font-size: 16px; line-height: 16px; color: var(--wiz-color-accent-orange); }
+.wiz-chip__icon { flex: none; font-size: 16px; line-height: 16px; color: var(--wiz-chip-icon-color, var(--wiz-color-accent-orange)); }
 .wiz-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-chip__close {
   all: unset; flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;

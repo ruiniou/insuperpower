@@ -3,6 +3,7 @@ import { Button, Dropdown, IconButton, OUTLINE_KIND_ICON, PanelHead, PopoverMenu
 import { FMTS, FMT_RE, cellText, dispLabel, popName, hasDecimals, moveRows, reqOf, stepDec, typeLabel, type Issue, type PopKey, type SCol, type SFoot, type SRow, type ShellDoc } from './shellModel';
 import { ConditionPop, FootScopePop, PopulationPop } from './ShellDefPop';
 import type { ShellHist } from './shellStore';
+import { cmAttrs, type CmMarks } from './CommentMode';
 import type { TocOutput } from './tocMock';
 
 /** 编辑器上下文：页面持有，画布与右侧面板共用 */
@@ -74,10 +75,13 @@ interface Props {
   onUndo: () => void;
   onRedo: () => void;
   onConfirm: () => void;
+  /** Comment 模式：工具条整体禁用，对象带锚点属性与序号 */
+  commenting?: boolean;
+  cm?: CmMarks;
 }
 
 /** Shell 画布：页头（编号、确认状态、Confirm Scope）+ 编辑工具条（含缩放）+ 纸面 */
-export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConfirm }: Props) {
+export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConfirm, commenting = false, cm }: Props) {
   const { doc, h, out, readOnly, sel, editing } = ed;
   const { rows, cols, foots } = doc;
   const listing = doc.kind === 'listing';
@@ -103,7 +107,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
 
   // ---- 工具条：作用于选中行 ----
   const fmtRow = (patch: Partial<SRow>) => { if (selRow) ed.commit({ ...doc, rows: rows.map((x) => (x.id === selRow.id ? { ...x, ...patch } : x)) }, selRow.id); };
-  const noRow = !selRow || readOnly;
+  const tbOff = readOnly || commenting;
+  const noRow = !selRow || tbOff;
   const align = selRow?.align ?? 'center';
   const indent = selRow?.indent ?? 0;
   const noDec = noRow || !hasDecimals(selRow!, cols, rows);
@@ -114,8 +119,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
   );
   const toolbar = (
     <div className="rv-sh__tb" role="toolbar" aria-label="Shell editing tools">
-      {tb('ri-arrow-go-back-line', 'Undo', onUndo, readOnly || (!h.past.length && !h.base))}
-      {tb('ri-arrow-go-forward-line', 'Redo', onRedo, readOnly || !h.future.length)}
+      {tb('ri-arrow-go-back-line', 'Undo', onUndo, tbOff || (!h.past.length && !h.base))}
+      {tb('ri-arrow-go-forward-line', 'Redo', onRedo, tbOff || !h.future.length)}
       <span className="rv-sh__sep" aria-hidden="true" />
       {tb('ri-bold', 'Bold', () => fmtRow({ bold: !selRow?.bold }), noRow, !!selRow?.bold)}
       {tb('ri-align-left', 'Align left', () => fmtRow({ align: 'left' }), noRow, !!selRow && align === 'left')}
@@ -129,9 +134,9 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
       {tb('rv-ic-dec rv-ic-dec--more', 'Increase decimals', () => dec(1), noRow || listing || selRow?.kind === 'group' || (selRow?.dec ?? 0) >= 2)}
       <span className="rv-sh__sep" aria-hidden="true" />
       {/* 结果表达：选中分类变量块时可用（n (%) / n / %） */}
-      <Dropdown size="small" width={120} label={fmt ?? FMTS[0]} disabled={!fmt || readOnly} aria-label="Result format"
+      <Dropdown size="small" width={120} label={fmt ?? FMTS[0]} disabled={!fmt || tbOff} aria-label="Result format"
         items={FMTS.map((m) => ({ label: m, selected: m === fmt, onClick: () => selRow && ed.commit({ ...doc, rows: rows.map((x) => (x.id === selRow.id ? { ...x, label: x.label.replace(FMT_RE, ', ' + m) } : x)) }, selRow.id) }))} />
-      <ZoomControl className="rv-sh__zoom" value={String(zoom)} onChange={(v) => setZoom(Number(v) as 0 | 1 | 2)}
+      <ZoomControl className="rv-sh__zoom" disabled={commenting} value={String(zoom)} onChange={(v) => setZoom(Number(v) as 0 | 1 | 2)}
         options={ZOOM.map((label, i) => ({ label, value: String(i) }))} />
     </div>
   );
@@ -203,21 +208,40 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
   };
 
   const titleSel = sel === 'title';
+  /** 行的锚点标签：分组行用自身名称；子行带上分组名；Listing 记录行用首个字段的值 */
+  const rowLabel = (r: SRow) => {
+    if (r.kind === 'rec') return 'Row › ' + (cols[0] ? cellText(r, cols[0], rows) : r.id);
+    const g = r.kind === 'lv' ? rows.find((x) => x.id === r.of) : undefined;
+    return g ? dispLabel(g) + ' › ' + dispLabel(r) : dispLabel(r);
+  };
 
   /** 整行 / 整列选中框：按实际排版量出位置，叠在纸面上，不改变布局 */
   const paperRef = useRef<HTMLDivElement>(null);
-  const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  type Box = { top: number; left: number; width: number; height: number };
+  const [frame, setFrame] = useState<Box | null>(null);
+  /** Comment 模式：列以整列框表示（悬停、气泡打开、已添加意见），列头只作点选入口 */
+  const [hoverCol, setHoverCol] = useState<string | null>(null);
+  const cmCols = commenting ? cols.filter((c) => c.id === hoverCol || cm?.('column', c.id)).map((c) => c.id) : [];
+  const [cmFrames, setCmFrames] = useState<{ id: string; box: Box }[]>([]);
   useLayoutEffect(() => {
     const paper = paperRef.current;
     const measure = () => {
       let next: typeof frame = null;
+      const base = paper?.getBoundingClientRect();
+      const box = (a: DOMRect, b: DOMRect) => ({ top: a.top - base!.top, left: a.left - base!.left, width: a.width, height: b.bottom - a.top });
+      /** 整列：列头顶边到最后一行底边 */
+      const colBox = (id: string): Box | null => {
+        const hc = paper!.querySelector<HTMLElement>(`[data-col="${CSS.escape(id)}"]`);
+        const rowsEl = paper!.querySelectorAll<HTMLElement>('.rv-paper__row'), last = rowsEl[rowsEl.length - 1] ?? hc;
+        if (!hc || !last) return null;
+        const h = hc.getBoundingClientRect();
+        return { ...box(h, last.getBoundingClientRect()), left: h.left - base!.left, width: h.width };
+      };
+      const cmNext = paper ? cmCols.flatMap((id) => { const b = colBox(id); return b ? [{ id, box: b }] : []; }) : [];
+      setCmFrames((cur) => (JSON.stringify(cur) === JSON.stringify(cmNext) ? cur : cmNext));
       if (paper && sel) {
-        const base = paper.getBoundingClientRect();
-        const box = (a: DOMRect, b: DOMRect) => ({ top: a.top - base.top, left: a.left - base.left, width: a.width, height: b.bottom - a.top });
         if (sel.startsWith('col:')) {
-          const hc = paper.querySelector<HTMLElement>(`[data-col="${sel.slice(4)}"]`);
-          const rowsEl = paper.querySelectorAll<HTMLElement>('.rv-paper__row'), last = rowsEl[rowsEl.length - 1] ?? hc;
-          if (hc && last) { const h = hc.getBoundingClientRect(); next = { ...box(h, last.getBoundingClientRect()), left: h.left - base.left, width: h.width }; }
+          next = colBox(sel.slice(4));
         } else {
           const row = paper.querySelector<HTMLElement>(`#row-${CSS.escape(sel)}`);
           if (row) { const r = row.getBoundingClientRect(); next = box(r, r); }
@@ -240,8 +264,9 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
       <div className="rv-sh__desk" onClick={() => ed.select(null)}>
         <div ref={paperRef} className={'rv-paper is-z' + zoom + (listing ? ' is-listing' : '')} onClick={stop}>
           {frame && <div className="rv-paper__frame" aria-hidden="true" style={frame} />}
+          {cmFrames.map((f) => { const m = cm?.('column', f.id); return <div key={f.id} className={'rv-cm-col' + (f.id === hoverCol ? ' is-hover' : '')} aria-hidden="true" data-cm-n={m?.n} data-cm-on={m?.on || undefined} style={f.box} />; })}
           {/* 标题：类型与编号由 TOC 维护，只读；题名可改；人群独立维护，为空时连同括号省略 */}
-          <div className={'rv-paper__tt rv-nd' + (titleSel ? ' is-sel' : '') + (issueNodes.has('title') ? ' is-issue' : '')}
+          <div className={'rv-paper__tt rv-nd' + (titleSel ? ' is-sel' : '') + (issueNodes.has('title') ? ' is-issue' : '')} {...cmAttrs(cm, 'title', 'title', 'Title')}
             onClick={() => { if (titleSel && canEdit && editing !== 'title') ed.startEdit('title'); else ed.select('title', ['P180']); }}>
             <div title="Type and number are managed in the TOC">{typeLabel(out.no, out.type)} {out.no}</div>
             {editing === 'title'
@@ -257,7 +282,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             {cols.map((c) => {
               const nid = 'col:' + c.id, on = sel === nid, ed1 = editing === nid, sup = supOf(c.id);
               return (
-                <div key={c.id} data-col={c.id} className={'rv-paper__hc' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !ed1) ed.startEdit(nid); else if (!on) ed.select(nid, c.basis === 'human' ? [] : [listing ? 'P183' : 'P180']); }}>
+                <div key={c.id} data-col={c.id} {...cmAttrs(cm, 'column', c.id, 'Column › ' + c.label)} onMouseEnter={commenting ? () => setHoverCol(c.id) : undefined} onMouseLeave={commenting ? () => setHoverCol(null) : undefined} className={'rv-paper__hc' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !ed1) ed.startEdit(nid); else if (!on) ed.select(nid, c.basis === 'human' ? [] : [listing ? 'P183' : 'P180']); }}>
                   {canEdit && !ed1 && <Handle axis="col" label={'Column actions for ' + c.label} items={colMenu(c)} on={on} onOpen={() => ed.select(nid)} />}
                   {ed1
                     ? <Fld ed={ed} value={c.label} label="Column title" required="Enter a column title" onChange={(v) => ed.live({ ...doc, cols: cols.map((x) => (x.id === c.id ? { ...x, label: v } : x)) })} />
@@ -272,7 +297,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             const cls = ['rv-paper__row', r.kind === 'group' && 'is-group', r.bold && 'is-b', r.align && r.align !== 'center' && 'is-al-' + r.align[0], on && 'is-sel', issueNodes.has(r.id) && 'is-issue'].filter(Boolean).join(' ');
             const sup = supOf(r.id);
             return (
-              <div key={r.id} id={'row-' + r.id} className={cls} onClick={() => pickRow(r)}>
+              <div key={r.id} id={'row-' + r.id} className={cls} {...cmAttrs(cm, 'row', r.id, rowLabel(r))} onClick={() => pickRow(r)}>
                 {canEdit && !(editing === r.id || editing?.startsWith(`cell:${r.id}:`)) && <Handle axis="row" label={'Row actions for ' + (r.label || 'record')} items={rowMenu(r)} on={on} onOpen={() => ed.select(r.id)} />}
                 {!listing && (
                   <span className="rv-paper__lb" style={{ paddingLeft: `calc(${r.kind === 'group' ? 0 : 1} * var(--rv-indent) + ${r.indent ?? 0} * var(--rv-indent))` }}
@@ -301,7 +326,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             {foots.map((f) => {
               const nid = 'foot:' + f.id, on = sel === nid, fe = editing === nid, mk = markOf(f);
               return (
-                <div key={f.id} id={'fn-' + f.id} className={'rv-paper__fn rv-nd' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !fe) ed.startEdit(nid); else if (!on) ed.select(nid); }}>
+                <div key={f.id} id={'fn-' + f.id} {...cmAttrs(cm, 'footnote', f.id, 'Footnote › ' + f.text)} className={'rv-paper__fn rv-nd' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !fe) ed.startEdit(nid); else if (!on) ed.select(nid); }}>
                   {canEdit && !fe && <Handle axis="row" label="Footnote actions" items={footMenu(f)} on={on} onOpen={() => ed.select(nid)} />}
                   {canEdit && <FootScopePop scope={scopeOptions.some((o) => o.value === f.scope) ? f.scope : 'all'} options={scopeOptions} outNo={out.no} open={defOpen === nid}
                     onOpenChange={(o) => openDef(o ? nid : null, nid)} onApply={(v) => { ed.commit({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, scope: v } : x)) }, nid); setDefOpen(null); }} />}

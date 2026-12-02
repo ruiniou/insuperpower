@@ -32,7 +32,7 @@
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| PromptInput | Copilot 输入框：发送、停止、附件、快捷提示（规则见 `docs/prompt-input.md`） | 稳定 |
+| PromptInput | Copilot 输入框：发送、停止、附件、引用上下文（`contextItems`）、快捷提示（规则见 `docs/prompt-input.md`） | 稳定 |
 | PromptShortcut | 输入框内的快捷提示项 | 稳定 |
 | AttachedItemsChips | 输入框里的附件、上下文芯片 | 稳定 |
 | AIAttachmentThumbnail | 附件缩略图（上传中、悬停显示序号） | 稳定 |

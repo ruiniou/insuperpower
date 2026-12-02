@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChatStream, IconButton, PromptInput, type ChatMessage } from '@wiz/react';
+import type { CopilotInboxItem } from './copilotBus';
+import { onCopilotInbox, takeCopilotInbox } from './copilotBus';
 import type { Route } from './router';
 import { S } from './store/selectors';
 
@@ -37,6 +39,8 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
   const ctx = copilotContext(route);
   const [messages, setMessages] = useState<ChatMessage[]>(() => seed(ctx.ask, ctx.answer));
   const [draft, setDraft] = useState('');
+  /** 输入框里待发送的上下文（页面投递的批注）；发送时与文字合成一条消息 */
+  const [pending, setPending] = useState<(CopilotInboxItem & { id: string })[]>([]);
   const [running, setRunning] = useState(false);
   const [stopping, setStopping] = useState(false);
   const timer = useRef<number>();
@@ -49,8 +53,8 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
   useEffect(() => { reset(seed(ctx.ask, ctx.answer)); }, [ctx.label, ctx.ask, ctx.answer]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => clearTimer, []);
 
-  /** 插入思考状态，延时后替换为回复或报错 */
-  const respond = (text: string, attempt: number) => {
+  /** 插入思考状态，延时后替换为回复或报错；reply 为页面给定的 mock 回复 */
+  const respond = (text: string, attempt: number, reply?: string) => {
     setRunning(true);
     setMessages((m) => [...withoutThinking(m), { id: THINKING_ID, type: 'thinking-status', props: { status: 'loading' } }]);
     clearTimer();
@@ -63,7 +67,7 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
             details: 'The AI service did not respond within 30 seconds. Your message was not lost.',
             onRetry: () => { setMessages((m) => m.filter((x) => x.id !== id)); respond(text, attempt + 1); },
           } }
-        : { id, type: 'assistant-text', props: { children: demoReply(ctx.label, text) } };
+        : { id, type: 'assistant-text', props: { children: reply ?? demoReply(ctx.label, text) } };
       setMessages((m) => [...withoutThinking(m), next]);
       setRunning(false);
     }, REPLY_DELAY);
@@ -71,11 +75,42 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
 
   const send = (text: string) => {
     const t = text.trim();
-    if (!t || running) return;
-    setMessages((m) => [...m, { id: `${Date.now()}-u`, type: 'user', props: { content: t } }]);
+    if ((!t && !pending.length) || running) return;
+    const id = `${Date.now()}-u`;
+    if (pending.length) {
+      // 带批注：标签为每条批注，正文为编号意见，追加的 Prompt 另起一段
+      const tags = pending.flatMap((p) => p.tags);
+      const content = [...pending.map((p) => p.content), t].filter(Boolean).join('\n\n');
+      const onToggleTags = (next: boolean) => setMessages((ms) => ms.map((x) => (x.id === id && x.type === 'user' ? { ...x, props: { ...x.props, tagsExpanded: next } } : x)));
+      setMessages((m) => [...m, { id, type: 'user', props: { tags, content, onToggleTags } }]);
+      respond(content, 1, pending[0].reply);
+      setPending([]);
+    } else {
+      setMessages((m) => [...m, { id, type: 'user', props: { content: t } }]);
+      respond(t, 1);
+    }
     setDraft('');
-    respond(t, 1);
   };
+
+  // 页面投递的批注（如 Shell 的 Comment 模式）：放进输入框作为上下文 chip，输入框获得焦点，用户可追加 Prompt 再发送
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const drain = () => {
+      const got = takeCopilotInbox();
+      if (!got.length) return;
+      setPending((cur) => [...cur, ...got.map((m, k) => ({ ...m, id: `${Date.now()}-${k}` }))]);
+      // 面板可能刚从收起（inert）展开：重试几次直到输入框拿到焦点
+      let tries = 0;
+      const focus = () => {
+        const ta = panel.current?.querySelector('textarea');
+        ta?.focus();
+        if (ta && document.activeElement !== ta && ++tries < 10) window.setTimeout(focus, 30);
+      };
+      window.setTimeout(focus, 0);
+    };
+    drain();
+    return onCopilotInbox(drain);
+  }, []);
 
   const stop = () => {
     clearTimer();
@@ -89,7 +124,7 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
   };
 
   return (
-    <aside className="app-cop" aria-label="Copilot">
+    <aside className="app-cop" aria-label="Copilot" ref={panel}>
       <header className="app-cop__head">
         <span className="app-cop__title"><i className="wiz-logo-icon" aria-hidden="true" />Copilot</span>
         <span className="app-cop__acts">
@@ -99,7 +134,10 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
         </span>
       </header>
       <ChatStream className="app-cop__stream" messages={messages}
-        footer={<PromptInput value={draft} onChange={setDraft} onSend={send} onStop={stop} running={running} stopping={stopping} runningText="Copilot is replying" placeholder="Ask Copilot" />} />
+        footer={<PromptInput value={draft} onChange={setDraft} onSend={send} onStop={stop} running={running} stopping={stopping} runningText="Copilot is replying"
+          placeholder={pending.length ? 'Add a prompt (optional)' : 'Ask Copilot'}
+          contextItems={pending.map((p) => ({ id: p.id, label: p.label, title: p.content }))}
+          onRemoveContext={(cid) => setPending((cur) => cur.filter((p) => p.id !== cid))} />} />
     </aside>
   );
 }

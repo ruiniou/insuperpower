@@ -217,3 +217,50 @@
 .rv-def__suggest { display: flex; align-items: center; gap: var(--wiz-spacing-sm); color: var(--wiz-color-text-secondary); }
 .rv-def__impact { display: flex; flex-direction: column; gap: 2px; padding-top: var(--wiz-spacing-sm); border-top: 1px solid var(--wiz-color-border-subtle); color: var(--wiz-color-text-secondary); line-height: var(--wiz-font-line-height-relaxed); }
 .rv-def__impact > span:first-child { color: var(--wiz-color-text-primary); font-weight: var(--wiz-font-weight-medium); }
+
+/* Comment 模式（handoff 21）：圈选画布与右侧工作区的对象，在气泡里逐条写意见，一次发给 Copilot */
+.rv-hdr__acts .rv-cm-btn.is-on, .rv-hdr__acts .rv-cm-btn.is-on:hover { background: var(--wiz-brand-blue-20); color: var(--wiz-color-primary); }
+.rv-sh-mid { position: relative; }
+/* 模式中：隐藏原选中框、选中底色、行列手柄与加脚注入口，避免与虚线框打架 */
+.rv-cm .rv-paper__frame, .rv-cm .rv-sh__handle, .rv-cm .rv-paper__add { display: none; }
+.rv-cm .rv-paper .is-sel { background: transparent; }
+/* 批注光标：只在可选区域；--rv-cm-cursor 由脚本按 Token 生成（品牌蓝实心气泡、白色描边），crosshair 兜底 */
+.rv-cm .rv-paper, .rv-cm .rv-paper *, .rv-cm [data-cm], .rv-cm [data-cm] * { cursor: var(--rv-cm-cursor, crosshair); }
+.rv-cm [data-cm] { position: relative; }
+/* 对象状态：悬停、气泡打开、已添加意见都用虚线框 + blue-10 底 */
+.rv-cm [data-cm]:hover, .rv-cm .rv-paper [data-cm]:hover, .rv-cm [data-cm][data-cm-n], .rv-cm [data-cm][data-cm-on], .rv-cm-col { outline: 1.5px dashed var(--wiz-color-primary); outline-offset: 1px; border-radius: var(--wiz-radius-xs); background: var(--wiz-brand-blue-10); }
+/* 列以整列框表示，列头本身不再单独画框 */
+.rv-cm .rv-paper .rv-paper__hc[data-cm] { outline: 0; background: transparent; }
+.rv-cm .rv-paper .rv-paper__hc[data-cm][data-cm-n]::after { content: none; }
+.rv-cm-col { position: absolute; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--wiz-brand-blue-10) 60%, transparent); }
+/* 序号气泡：与光标同形（品牌蓝实心、白色描边、左下角为尖），白色数字 */
+.rv-cm-pin, .rv-cm [data-cm][data-cm-n]::after, .rv-cm-col[data-cm-n]::after { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 var(--wiz-spacing-xs-sm); border: 1.5px solid var(--wiz-main-white); border-radius: var(--wiz-radius-full) var(--wiz-radius-full) var(--wiz-radius-full) 0; background: var(--wiz-color-primary); box-shadow: var(--wiz-shadow-button); color: var(--wiz-color-on-primary); font-family: var(--wiz-font-family-ui); font-size: var(--wiz-text-caption-size); font-weight: var(--wiz-font-weight-semibold); line-height: 1; }
+.rv-cm [data-cm][data-cm-n]::after, .rv-cm-col[data-cm-n]::after { content: attr(data-cm-n); position: absolute; z-index: 2; top: var(--wiz-spacing-xs); right: var(--wiz-spacing-xs); }
+/* 画布对象：序号气泡在纸面右侧页边、垂直居中；整列在列框右上角；SAP 段落在页边 */
+.rv-cm .rv-paper [data-cm][data-cm-n]::after { top: 50%; right: -28px; transform: translateY(-50%); }
+.rv-cm-col[data-cm-n]::after { top: -11px; right: -11px; }
+.rv-cm .rv-para[data-cm-n]::after { right: -26px; }
+.rv-cm .rv-sb [data-cm][data-cm-n] { padding-right: 34px; }
+/* 序号气泡悬停态：悬停对象或气泡本身（同一点选目标）时加深、略放大，提示可点开查看 / 修改；气泡打开时同样保持 */
+.rv-cm [data-cm][data-cm-n]::after, .rv-cm-col[data-cm-n]::after { transition: background-color 0.12s, scale 0.12s; }
+.rv-cm [data-cm][data-cm-n]:hover::after, .rv-cm [data-cm][data-cm-n][data-cm-on]::after, .rv-cm-col[data-cm-n].is-hover::after, .rv-cm-col[data-cm-n][data-cm-on]::after { background: var(--wiz-brand-blue-80); scale: 1.12; }
+.rv-cm .rv-sb__iss:hover { background: var(--wiz-brand-blue-10); }
+
+/* 输入气泡：固定定位的锚框贴合对象，气泡在其下方点击处；边缘检测由 useEdgeFit 处理 */
+.rv-cmb-anchor { position: fixed; z-index: 60; pointer-events: none; }
+.rv-cmb { position: absolute; top: calc(100% + var(--wiz-spacing-xs-sm)); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--wiz-spacing-sm); width: 320px; padding: var(--wiz-spacing-md); border: 1px solid var(--wiz-color-border-subtle); border-radius: var(--wiz-radius-sm); background: var(--wiz-main-white); box-shadow: var(--wiz-shadow-popover); color: var(--wiz-color-text-primary); font-family: var(--wiz-font-family-ui); font-size: var(--wiz-text-body-2-size); text-align: left; pointer-events: auto; cursor: default; }
+.rv-cmb__anchor { display: inline-flex; align-items: center; gap: var(--wiz-spacing-xs); align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 2px var(--wiz-spacing-xs-sm); border-radius: var(--wiz-radius-xs); background: var(--wiz-brand-blue-10); color: var(--wiz-color-primary); font-size: var(--wiz-text-caption-size); font-weight: var(--wiz-font-weight-medium); line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-cmb__anchor b { font-weight: var(--wiz-font-weight-semibold); }
+/* 输入框：对齐 Input small 的外观；1 行起自动长高，最多 4 行，超出内部滚动 */
+.rv-cmb__in { --rv-cmb-lh: 20px; display: block; width: 100%; box-sizing: border-box; margin: 0; padding: var(--wiz-spacing-xs) var(--wiz-spacing-sm); border: 1px solid var(--wiz-grey-40); border-radius: var(--wiz-radius-xs); background: var(--wiz-main-white); color: var(--wiz-color-text-primary); font: inherit; line-height: var(--rv-cmb-lh); resize: none; overflow-y: auto; max-height: calc(4 * var(--rv-cmb-lh) + 2 * var(--wiz-spacing-xs) + 2px); outline: 0; transition: border-color 0.15s, box-shadow 0.15s; }
+.rv-cmb__in::placeholder { color: var(--wiz-color-text-muted); }
+.rv-cmb__in:hover, .rv-cmb__in:focus { border-color: var(--wiz-brand-blue-70); box-shadow: var(--wiz-shadow-button); }
+.rv-cmb__head { display: flex; align-items: center; justify-content: space-between; gap: var(--wiz-spacing-sm); margin: -2px 0; }
+.rv-cmb__foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--wiz-spacing-md); }
+.rv-cmb__spacer { flex: 1; }
+
+/* 底部浮条：画布区底部居中，只管计数、清空、退出与发送 */
+.rv-cmbar { position: absolute; left: 50%; bottom: var(--wiz-spacing-lg); z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: var(--wiz-spacing-lg); box-sizing: border-box; max-width: calc(100% - 2 * var(--wiz-spacing-lg)); height: 44px; padding: 0 var(--wiz-spacing-sm) 0 var(--wiz-spacing-md); border: 1px solid var(--wiz-color-border-subtle); border-radius: var(--wiz-radius-md); background: var(--wiz-main-white); box-shadow: var(--wiz-shadow-popover); color: var(--wiz-color-text-primary); font-size: var(--wiz-text-body-2-size); white-space: nowrap; }
+.rv-cmbar__count { display: inline-flex; align-items: center; gap: var(--wiz-spacing-sm); font-weight: var(--wiz-font-weight-medium); }
+.rv-cmbar__acts { display: inline-flex; align-items: center; gap: var(--wiz-spacing-xs); }
+.rv-cmbar__sep { width: 1px; height: 16px; margin: 0 var(--wiz-spacing-xs); background: var(--wiz-grey-40); }

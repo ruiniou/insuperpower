@@ -23,7 +23,7 @@
   box-sizing: border-box;
   padding: var(--wiz-spacing-xs) var(--wiz-spacing-sm);
   border: 0;
-  border-radius: var(--wiz-radius-sm);
+  border-radius: var(--wiz-radius-xs);
   background: color-mix(in srgb, var(--wiz-agent-surface) 80%, transparent);
   color: var(--wiz-agent-muted);
   font: inherit;

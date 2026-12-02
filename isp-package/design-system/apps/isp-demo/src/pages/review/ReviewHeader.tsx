@@ -40,7 +40,8 @@ function crumbsOf(e: EventRec): BreadcrumbItem[] {
 }
 
 /** 页头：面包屑 | 居中的步骤导航 | Lock + Approve */
-export function ReviewHeader({ e, step, lock }: { e: EventRec; step: ReviewStep; lock: LockSpec }) {
+/** comment：Comment 模式开关（本轮只在 Shell 步提供），位于 Lock + Approve 左侧（D-1） */
+export function ReviewHeader({ e, step, lock, comment }: { e: EventRec; step: ReviewStep; lock: LockSpec; comment?: { on: boolean; toggle: () => void } }) {
   const [pop, setPop] = useState<null | 'confirm' | 'why'>(null);
   const root = useRef<HTMLSpanElement>(null);
   const st = e.flow.st;
@@ -69,6 +70,10 @@ export function ReviewHeader({ e, step, lock }: { e: EventRec; step: ReviewStep;
       </div>
       <StepNav className="rv-hdr__steps" aria-label="Review steps" items={steps} value={step} onChange={(v) => go(hrefReview(e.id, v, v === 'code' ? 'prodCode' : undefined))} />
       <div className="rv-hdr__acts">
+        {comment && step === 'shell' && (
+          <IconButton size="compact" icon="ri-chat-3-line" aria-label="Comment" title="Comment" aria-pressed={comment.on}
+            className={'rv-cm-btn' + (comment.on ? ' is-on' : '')} onClick={comment.toggle} />
+        )}
         <span className="rv-lock" ref={root}>
           {/* 未就绪时不用原生 disabled，保持可聚焦，点击或回车弹出原因气泡 */}
           <Button variant="primary" status={lock.locked ? 'disable' : 'default'} className={notReady ? 'is-disabled rv-lock__btn' : undefined}
