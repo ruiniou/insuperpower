@@ -4,12 +4,13 @@ import { VersionRow } from '@wiz/isp';
 import { go } from '../../router';
 import { hrefEvent } from '../../store/actions';
 import { assetDownloadFile, assetDownloadPackage } from '../../store/assetDownload';
-import { canDownloadAsset, canPreviewAsset, canSeeAsset } from '../../store/assetPermissions';
+import { canDownloadAsset, canMaintainAsset, canPreviewAsset, canSeeAsset } from '../../store/assetPermissions';
 import { toast } from '../../store/store';
-import { assetDirectoryType } from '../../store/assets';
+import { artifactTypeName, hasDocumentRole, versionOrigin } from '../../store/assets';
 import { cutOf, specOf, SPACE, S } from '../../store/selectors';
 import type { Version } from '../../store/types';
 import { openModal, setDrawerWidth, ui, openDrawer } from '../../store/ui';
+import { dDate, dTime } from '../../store/dates';
 import { LifecycleMark } from './common';
 import './asset-version-drawer.css';
 
@@ -50,6 +51,15 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
   };
 
   const events = S.assetUsers(asset, version.n);
+  const fileFormat = version.file ? version.file.split('.').pop()?.toUpperCase() : undefined;
+  const fileSize = version.file && version.fileContent != null
+    ? (typeof version.fileContent === 'string' ? new Blob([version.fileContent]).size : version.fileContent.size) : undefined;
+  // 只展示仍可读的准确来源版本（ISP-245 R06）
+  const sourceRows = (version.sourceVersions ?? []).flatMap((ref) => {
+    const source = S.asset(ref.assetId);
+    const entry = source && S.vOf(source, ref.n);
+    return source && entry && canSeeAsset(source) ? [{ source, entry }] : [];
+  });
   const selectVersion = (value: number) => openDrawer({ kind: 'assetV', id, n: value });
 
   const download = async () => {
@@ -82,31 +92,41 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
       aria-label="Asset version">
       <div className="asset-drawer__details">
         <dl className="asset-drawer__metadata">
-          <dt>Type</dt><dd>{assetDirectoryType(asset).name}</dd>
+          <dt>Artifact Type</dt><dd>{artifactTypeName(asset.code)}</dd>
           <dt>Version</dt><dd><AssetVersionLabel version={version} /></dd>
+          <dt>Status</dt><dd>{version.archived ? 'Archived' : 'Active'}</dd>
+          {version.archived && version.archivedAt && <><dt>Archived</dt><dd>{dTime(version.archivedAt)} by {version.archivedBy}</dd></>}
+          <dt>Generated on</dt><dd>{dDate(version.generatedOn) || '—'}</dd>
+          <dt>Effective date</dt><dd>{dDate(version.effectiveDate ?? version.meta?.['Effective date']) || '—'}</dd>
           {version.file && <>
             <dt>File</dt>
             <dd className="asset-drawer__file">
-              <span>{version.file}</span>
-              {previewFiles[0] && <Button size="small" onClick={() => void openPreview(previewFiles[0])}>Preview</Button>}
-              {!version.archived && version.fileContent && canDownloadAsset(asset) && (
-                <Button size="small" leftIcon="ri-download-2-line" onClick={download}>Download</Button>
-              )}
+              <span className="app-ell">{version.file}</span>
+              <span className="asset-drawer__file-actions">
+                {previewFiles[0] && <Button size="small" onClick={() => void openPreview(previewFiles[0])}>Preview</Button>}
+                {!version.archived && version.fileContent && canDownloadAsset(asset) && (
+                  <Button size="small" variant="primary" leftIcon="ri-download-2-line" onClick={download}>Download</Button>
+                )}
+              </span>
             </dd>
           </>}
+          {fileFormat && <><dt>Format</dt><dd>{fileFormat}</dd></>}
+          {fileSize != null && <><dt>Size</dt><dd>{fileSize.toLocaleString()} bytes</dd></>}
+          {hasDocumentRole(asset.code) && <><dt>Document role</dt><dd>{version.amendment ? 'Amendment' : 'Sub-version'}</dd></>}
           {version.packageMembers && <>
             <dt>Files</dt>
             <dd className="asset-drawer__file">
               <span>{version.packageMembers.length}</span>
-              {!version.archived && canDownloadAsset(asset) && <Button size="small" leftIcon="ri-download-2-line"
-                disabled={preparingZip} onClick={download}>
-                {preparingZip ? 'Preparing ZIP…' : 'Download ZIP'}
-              </Button>}
+              <span className="asset-drawer__file-actions">
+                {!version.archived && canDownloadAsset(asset) && <Button size="small" variant="primary" leftIcon="ri-download-2-line"
+                  disabled={preparingZip} onClick={download}>
+                  {preparingZip ? 'Preparing ZIP…' : 'Download ZIP'}
+                </Button>}
+              </span>
             </dd>
             <dt>Size</dt><dd>{version.packageMembers.reduce((total, member) => total + member.size, 0).toLocaleString()} bytes</dd></>}
-          <dt>Uploaded</dt><dd>{version.date} by {version.by}</dd>
-          {version.meta?.['Effective date'] && <><dt>Effective date</dt><dd>{version.meta['Effective date']}</dd></>}
-          {asset.source && asset.source !== 'Uploaded' && <><dt>Source</dt><dd>{asset.source}</dd></>}
+          <dt>Uploaded</dt><dd>{dTime(version.date)} by {version.by}</dd>
+          <dt>Origin</dt><dd>{versionOrigin(asset, version)}</dd>
         </dl>
 
         {version.packageMembers && previewFiles.length > 0 && <section className="asset-drawer__section" aria-label="Preview files">
@@ -118,6 +138,19 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
         {preview?.version === version && canPreviewAsset(asset) && <section className="asset-drawer__section" aria-label="File preview">
           <h3>{preview.name}</h3>
           <pre className="study-permissions__preview">{preview.text}</pre>
+        </section>}
+
+        {sourceRows.length > 0 && <section className="asset-drawer__section" aria-labelledby="asset-source-versions">
+          <h3 id="asset-source-versions">Source versions</h3>
+          <ul className="asset-drawer__items">
+            {sourceRows.map(({ source, entry }) => (
+              <li key={source.id + ':' + entry.n}>
+                <button type="button" className="asset-drawer__item" onClick={() => openDrawer({ kind: 'assetV', id: source.id, n: entry.n })}>
+                  <span>{source.name} {entry.label}</span><span className="asset-drawer__muted">{artifactTypeName(source.code)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>}
 
         <section className="asset-drawer__section" aria-labelledby="asset-referenced-events">
@@ -135,15 +168,15 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
           ) : <p className="asset-drawer__muted">No referenced events</p>}
         </section>
 
-        {asset.versions.length > 1 && (
-          <details className="asset-drawer__section">
-            <summary className="asset-drawer__field asset-drawer__summary">
-              <i className="ri-arrow-right-s-line" aria-hidden="true" />
-              Version history
-            </summary>
+        {/* 升版入口放在 Artifact 级的版本历史区（与 Dataset 抽屉一致）；行菜单只放版本级操作 */}
+        <section className="asset-drawer__section" aria-label="Version history">
+          <DrawerSectionHead title="Version history" count={asset.versions.length}
+            actions={canMaintainAsset(asset.studyId, asset.code) && asset.versions.some((entry) => !entry.archived) ? (
+              <Button leftIcon="ri-upload-2-line" onClick={() => openModal({ kind: 'uploadAsset', sid: asset.studyId, assetId: asset.id, code: asset.code })}>Upload new version</Button>
+            ) : undefined} />
             <ul className="asset-drawer__items">
               {asset.versions.map((entry) => {
-                const description = <span className="asset-drawer__muted">{entry.date} by {entry.by}</span>;
+                const description = <span className="asset-drawer__muted">{dTime(entry.date)} by {entry.by}</span>;
                 const isViewing = entry.n === version.n;
                 const selectButton = (
                   <button type="button" className="asset-drawer__item" onClick={() => selectVersion(entry.n)}>
@@ -167,8 +200,7 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
                 );
               })}
             </ul>
-          </details>
-        )}
+        </section>
       </div>
     </Drawer>
   );

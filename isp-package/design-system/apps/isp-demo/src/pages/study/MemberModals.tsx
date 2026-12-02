@@ -11,19 +11,10 @@ import { closeModal } from '../../store/ui';
 import { useDb } from '../../store/store';
 
 function Footer({ confirm, onConfirm, disabled, danger }: { confirm: string; onConfirm: () => void; disabled?: boolean; danger?: boolean }) {
-  // 破坏性动作：Danger 在左，安全选项（Cancel）为主按钮，与 ConfirmDialog 一致
-  if (danger) {
-    return (
-      <>
-        <Button variant="danger" status={disabled ? 'disable' : 'default'} onClick={onConfirm}>{confirm}</Button>
-        <Button variant="primary" onClick={closeModal}>Cancel</Button>
-      </>
-    );
-  }
   return (
     <>
       <Button onClick={closeModal}>Cancel</Button>
-      <Button variant="primary" status={disabled ? 'disable' : 'default'} onClick={onConfirm}>{confirm}</Button>
+      <Button variant={danger ? 'danger' : 'primary'} dangerStyle="solid" status={disabled ? 'disable' : 'default'} onClick={onConfirm}>{confirm}</Button>
     </>
   );
 }

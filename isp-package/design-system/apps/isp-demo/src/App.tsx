@@ -34,7 +34,7 @@ function Page() {
     }
     if (R.tab === 'asset') return <AssetPage sid={R.sid} />;
     if (R.tab === 'member') return <MemberPage key={R.sid + ":" + R.space} sid={R.sid} initialUnspecified={R.space === "unspecified"} />;
-    if (R.tab === 'dataset') return <DatasetPage sid={R.sid} space={R.space} />;
+    if (R.tab === 'dataset') return <DatasetPage sid={R.sid} />;
     if (R.tab === 'audit') return <AuditTrailPage sid={R.sid} />;
     if (R.tab === 'blinding') return <BlindingPage sid={R.sid} />;
     return <PlaceholderPage route={R} title={'Study · ' + R.tab} />;

@@ -7,7 +7,7 @@ import { ovDoReplace, ovKeep, ovLock, ovRun, ovStartOrFix, quickUploadDs } from 
 import { attentionRows, inputsGroups, nodeCard, popoverFor } from './overview';
 import { baselinesOf, baselineUsers, slotCarriedFrom } from './baseline';
 import { cutOf, S, specOf, vLabelBl, wfInfo } from './selectors';
-import { archiveAssetVersion, createEvent, defaultEventRefs, replaceAssetContent, savePinnedDatasets, specOptionsFor, uploadAsset, uploadDataset } from './study';
+import { archiveAssetVersion, createEvent, defaultEventRefs, replaceAssetContent, savePinnedDatasets, sourceCandidates, specOptionsFor, uploadAsset, uploadDataset } from './study';
 import { getDb, resetDb, setToastHandler } from './store';
 import { activeMembers, addMembers, emptyMemberRow, evKey, memberCount, memberOf, membersOf, removalImpact, removeMember, sortMembers, updateMember, validateMemberRow, wfKey, peopleOf, changeBlinding, transferStudyAdmin, canAddMembers } from './members';
 import { can, DUTIES, session, setDuty } from './role';
@@ -273,7 +273,7 @@ describe('Study Baseline', () => {
     expect(baselineUsers(baselinesOf('STU-002')[0])).toHaveLength(0);
   });
   it('Event 侧标签：同一版本属于多个 Baseline 取最新', () => {
-    expect(vLabelBl(S.asset('A1')!, 2)).toBe('Amendment 1, Baseline v3.0');
+    expect(vLabelBl(S.asset('A1')!, 2)).toBe('v2.0, Baseline v3.0');
     expect(vLabelBl(S.asset('A2')!, 2)).toBe('v2.0, Baseline v2.0');
     expect(vLabelBl(S.asset('A4')!, 3)).toBe('v1.2');
   });
@@ -320,7 +320,7 @@ describe('Asset upload', () => {
 
   it('suggests numeric successors and stores numeric segments without a prefix', () => {
     expect(suggestNextVersion([])).toBe('1.0');
-    expect(suggestNextVersion(S.asset('A1')!.versions)).toBe('1.1');
+    expect(suggestNextVersion(S.asset('A1')!.versions)).toBe('2.1');
     expect(suggestNextVersion(S.asset('A2')!.versions)).toBe('3.1');
     expect(uploadAsset(form({ version: '2.4.4' }))).toMatchObject({ asset: { versions: [{ label: '2.4.4' }] } });
     for (const version of ['v3.0', '3..0', '.3', '3.', '3．0', '３.０', '3. 0']) {
@@ -330,6 +330,38 @@ describe('Asset upload', () => {
     expect(uploadAsset(form({ assetId: 'A2', version: ' 3.10 ' }))).toHaveProperty('versionNumber', 4);
     expect(S.asset('A2')!.versions[0].label).toBe('3.10');
     expect(suggestNextVersion(S.asset('A2')!.versions)).toBe('3.11');
+  });
+
+  it('stores Document role only for Protocol / SAP and keeps version dates, note and sources', () => {
+    const sap = uploadAsset(form({ amendment: true, generatedOn: '2026-11-02', effectiveDate: '2026-11-20', sourceNote: ' Sponsor SAP ' }));
+    if (!('asset' in sap)) throw new Error('SAP was not registered');
+    expect(sap.asset.versions[0]).toMatchObject({ amendment: true, generatedOn: '2026-11-02', effectiveDate: '2026-11-20', sourceNote: 'Sponsor SAP' });
+    const spec = uploadAsset(form({ code: 'SDTM_SPEC', meta: { 'Spec version': '1' }, amendment: true, sourceVersions: [{ assetId: 'A3', n: 2 }] }));
+    expect(spec).toHaveProperty('errors.sourceVersions');
+    const ok = uploadAsset(form({ code: 'ADAM_SPEC', meta: { 'Spec version': '1' }, amendment: true, sourceVersions: [{ assetId: 'A2', n: 3 }, { assetId: 'A5', n: 1 }] }));
+    if (!('asset' in ok)) throw new Error('ADaM Spec was not registered');
+    expect(ok.asset.versions[0].amendment).toBeUndefined();
+    expect(ok.asset.versions[0].sourceVersions).toEqual([{ assetId: 'A2', n: 3 }, { assetId: 'A5', n: 1 }]);
+  });
+
+  it('rejects impossible calendar dates and keeps dates on content replacement', () => {
+    expect(uploadAsset(form({ effectiveDate: '2026-02-30' }))).toMatchObject({ errors: { effectiveDate: 'Enter a valid effective date.' } });
+    expect(uploadAsset(form({ generatedOn: '2026-13-01' }))).toHaveProperty('errors.generatedOn');
+    const r = uploadAsset(form({ generatedOn: '2026-11-02', effectiveDate: '2026-11-20', fileContent: new Blob(['a']) }));
+    if (!('asset' in r)) throw new Error('SAP was not registered');
+    const original = r.asset.versions[0];
+    replaceAssetContent('STU-001', r.asset.id, original, { fileName: 'sap2.pdf', fileContent: new Blob(['b']) });
+    expect(r.asset.versions[0]).toMatchObject({ file: 'sap2.pdf', generatedOn: '2026-11-02', effectiveDate: '2026-11-20' });
+  });
+
+  it('offers Source versions by the PM source map, never for Protocol / SAP', () => {
+    expect(sourceCandidates('STU-001', 'PROTOCOL', null)).toEqual([]);
+    expect(sourceCandidates('STU-001', 'SAP', null)).toEqual([]);
+    expect(sourceCandidates('STU-001', 'CRF', null)).toEqual([]);
+    const adam = sourceCandidates('STU-001', 'ADAM_SPEC', 'A4').map(({ asset }) => asset.code);
+    expect(new Set(adam)).toEqual(new Set(['SAP', 'SDTM_SPEC', 'TABLE_SHELL', 'TOC_TFL_DEFINITION']));
+    // QC 代码包沿用 DEV 映射，且可引用同轨 DEV 包
+    expect(sourceCandidates('STU-001', 'SDTM_QC_PROGRAM', null).map(({ asset }) => asset.id)).toEqual(expect.arrayContaining(['A5', 'A12']));
   });
 
   it('returns the original content for the exact version and rechecks Download permission', () => {

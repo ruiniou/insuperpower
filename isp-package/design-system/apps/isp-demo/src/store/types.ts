@@ -7,7 +7,20 @@ export type Rec<T> = Record<NodeId, T>;
 
 /** n 是内部序号（不显示）；label 是上传时用户填写的版本号 */
 export interface CodePackageMember { path: string; size: number; hash: string; content: Blob }
-export interface Version { n: number; label: string; by: string; date: string; note: string; file?: string; fileContent?: Blob | string; packageMembers?: readonly CodePackageMember[]; archived?: boolean; meta?: Record<string, string> }
+export interface VersionRef { assetId: string; n: number }
+export interface Version {
+  n: number; label: string; by: string; date: string; note: string; file?: string; fileContent?: Blob | string; packageMembers?: readonly CodePackageMember[]; archived?: boolean; meta?: Record<string, string>;
+  /** Asset 版本属性（ISP-240/241）：YYYY-MM-DD，可空；同版替换保留原值 */
+  generatedOn?: string; effectiveDate?: string;
+  /** 上传时填写的来源说明（Source note） */
+  sourceNote?: string;
+  /** 上游准确来源版本（Source versions） */
+  sourceVersions?: VersionRef[];
+  /** 归档记录（ISP-249）：归档人与本地 ISO 时间 */
+  archivedBy?: string; archivedAt?: string;
+  /** 仅 Protocol / SAP：Document role 为 Amendment */
+  amendment?: boolean;
+}
 export type Lifecycle = 'ACTIVE' | 'ARCHIVED' | 'DELETED';
 export type Blinding = 'Unblinded' | 'Blinded';
 export interface Study {
@@ -36,6 +49,42 @@ export interface Baseline {
 }
 export interface Protection { studyId: string; datasetId: string; versions: number[]; future: boolean }
 export interface Dataset { id: string; studyId: string; space: 'dummy' | 'synthetic' | 'prod'; cat: string; name: string; label: string; versions: Version[] }
+
+/** Dataset Package 模型（新）：一个 Package 固定 1 个 type + 1 个 mode，version 恒为 '1.0'，成员增删改走 auditLog，不新建 Package */
+export type PackageType = 'RawData' | 'SDTM' | 'ADaM';
+export type PackageMode = 'Dummy' | 'Synthetic' | 'PROD';
+export interface DatasetMember {
+  id: string;
+  datasetName: string;
+  originalFileName: string;
+  /** 只读，取自上传时的文件夹结构 */
+  relativePath: string;
+  cut?: string;
+  /** YYYY-MM-DD，可空 */
+  dataCutoffDate?: string;
+  /** 指向某个已批准的 Asset 版本（Raw Data Spec / SDTM Spec / ADaM Spec） */
+  specVersionId?: string;
+  /** 仅 mode === 'PROD' 时有意义 */
+  blindingProtection?: 'blinded' | 'unblinded';
+}
+export interface PackageAuditEntry {
+  batchId: string;
+  action: 'add-member' | 'replace-member' | 'remove-member' | 'create-package';
+  actor: string;
+  at: string;
+  affectedCuts: string[];
+}
+export interface DatasetPackage {
+  id: string;
+  packageName: string;
+  type: PackageType;
+  mode: PackageMode;
+  /** 版本号恒为 '1.0'：替换/新增成员是对同一个 Package 的登记更新，不产生新版本 */
+  version: '1.0';
+  studyId: string;
+  members: DatasetMember[];
+  auditLog: PackageAuditEntry[];
+}
 export interface Ref { v: number; use: string }
 export interface Workflow { id: string; loop: Loop; owner: string; created: string; updated: string; inputs: Record<string, string> }
 export interface Produced { name: string; tl: string; icon: string; node?: NodeId; ver: number; src: string; used: string; date: string; promote: boolean }
@@ -78,6 +127,8 @@ export interface Database {
   me: { name: string; ini: string };
   seq: { study: number; event: number; asset: number; ds: number; baseline: number; member: number; audit: number };
   studies: Study[]; members: StudyMember[]; assets: Asset[]; baselines: Baseline[]; datasets: Dataset[]; protections: Protection[]; events: EventRec[];
+  /** 新 Dataset Package 模型；与旧 datasets 数组并存，Event 侧引用暂未迁移 */
+  datasetPackages: DatasetPackage[];
   /** 只增，新的在前 */
   audit: AuditEvent[];
   /** Simulated inputs for sources without a Demo service. */

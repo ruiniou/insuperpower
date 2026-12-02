@@ -8,7 +8,7 @@
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| UserChat | 用户消息气泡，可带文件、标签 | 稳定 |
+| UserChat | 用户消息气泡，可带文件、标签。Comments 变体在气泡上方 2px 展示只读批注标签 | 稳定 |
 | PureText | AI 纯文本回复（Markdown，13px，无内边距） | 稳定 |
 | Markdown | 把 Markdown 渲染为 Wiz 样式；元素组件 MarkdownHeading / Link / InlineCode / Callout / Blockquote / Divider / TaskItem / Table / CodeBlock / Image / Citation / Footnote（目录 `markdown/`，规则见 `docs/markdown.md`） | 稳定 |
 | ChatStream | 对话区：消息列表、自动滚动、底部固定区（放 PromptInput） | 稳定 |
@@ -50,13 +50,13 @@
 | Textarea | 多行输入 | 稳定 |
 | Select | 单选下拉 | 稳定 |
 | MultiSelect | 多选下拉 | 稳定 |
-| MemberSelect | 可搜索的单选成员选择器：触发器为头像加姓名，面板顶部搜索，选项带头像；`variant="inline"` 无边框无箭头，悬停才显底色，并向单元格内边距悬挂使内容与列头左对齐，用于表格单元格（Event Owner 交接）。面板挂到 body，不被表格裁切（移植自 Atlas MemberSingleSelect） | 无 Wiz 稿 |
+| MemberSelect | 可搜索的单选成员选择器：面板顶部可搜索。ISP 业务入口用 `showAvatar={false}` 隐藏触发器和选项的头像；`variant="inline"` 无边框无箭头，悬停才显底色，并向单元格内边距悬挂使内容与列头左对齐，用于表格单元格（Event Owner 交接）。面板挂到 body，不被表格裁切（移植自 Atlas MemberSingleSelect） | 无 Wiz 稿 |
 | Search | 搜索框用 Body 2（13 px）；默认高 40 px，`size="compact"` 高 32 px；`collapsible` 可收成图标按钮，点击展开（新增能力无 Wiz 稿） | 稳定 |
 | Checkbox | 复选框 | 稳定 |
 | Radio | 单选框 | 稳定 |
 | Switch | 开关 | 稳定 |
 | Chip | 标签、筛选芯片 | 稳定 |
-| Upload / FileChip | 拖放或点击选文件，显示与移除已选文件。`browseActions` 可在上传区内提供选择入口，`onFilesDrop` 可接管拖放并自行校验文件或文件夹。`selectedInZone` 在选中后以 FileChip 替换上传区内容 | 稳定 |
+| Upload / FileChip | 拖放或点击选文件，显示与移除已选文件。`browseActions` 可在上传区内提供选择入口，`onFilesDrop` 可接管拖放并自行校验文件或文件夹。已选状态契约：`multiple={false}` 选中后收起虚线上传框，只显示 FileChip（可移除），移除后恢复上传框；多文件保留 FileChip 列表，`selectedInZone` 时列表替换上传区内容 | 稳定 |
 | FileBox | 紧凑的单文件选择框，显示文件名，回传原始 `File` | 无 Wiz 稿 |
 | PickList | 多选列表选择器（列头固定，选中行浅蓝底） | 无 Wiz 稿 |
 | CheckPill | 整块可点的勾选胶囊（多选） | 无 Wiz 稿 |
@@ -64,7 +64,7 @@
 | Message | 内联提示条（warning 等语义） | 稳定 |
 | Snackbar | 顶部 Toast 由 SnackbarProvider / useSnackbar 管理，高 48，状态为 Info / Success / Warning / Error，均有关闭按钮。与 Message 共用状态色、描边和图标，浮层阴影使用 `--wiz-shadow-popover`，标题下可显示 `description`。可用 `actionable` 控制操作按钮，操作需提供 `actionLabel` 与 `onAction`。带操作默认常驻，普通提示默认 4 秒。独立 Snackbar 支持详细版 | 稳定 |
 | Modal | 弹窗，框架布局取自 Atlas（默认宽 480，圆角 8，头部 / 内容 / 页脚上边线，遮罩轻微模糊），可传 `width` | 稳定 |
-| ConfirmDialog | 二次确认 / 拦截弹窗（Atlas 框架，默认宽 440，可用 `width` 调整，破坏性确认带红色警示图标块）。破坏性确认时安全选项为主按钮并初始聚焦；可用 `children` 添加表单或阻断详情，`showConfirm` 控制确认操作是否显示；`primaryDanger` 可使用实心 Danger 和无底色返回按钮，安全按钮仍初始聚焦；文案按 ui_content_writer skill 写 | 提案中 |
+| ConfirmDialog | 二次确认 / 拦截弹窗（Atlas 框架，默认宽 440，可用 `width` 调整，破坏性确认带红色警示图标块）。Danger 弹窗左侧为取消或回撤并初始聚焦，右侧为实心 Danger 主 CTA；可用 `children` 添加表单或阻断详情，`showConfirm` 控制确认操作是否显示；文案按 ui_content_writer skill 写 | 提案中 |
 | Tooltip | 悬停提示 | 稳定 |
 | Popover | 气泡：panel（面板）、confirm（确认气泡），可带箭头（新增能力无 Wiz 稿） | 无 Wiz 稿 |
 | EmptyState | 空状态：标题、说明、操作 | 无 Wiz 稿 |
@@ -74,7 +74,7 @@
 | 场景 | 组件与能力边界 | 业务示例 |
 |---|---|---|
 | Asset、替换文件、Dataset 上传 | `Field` + `Upload` 大卡片，`multiple={false}`。`onFilesPick` 提供点击选择或拖放的原始 `File`，`onFilesChange` 提供选中文件名和移除结果。错误用 `invalid` 和 `Field.error` 就地显示 | [Study 上传弹窗](apps/isp-demo/src/pages/study/StudyModals.tsx) |
-| Folder / ZIP 双入口 | 在 `Upload` 用 `browseActions` 提供两个选择按钮，`onFilesDrop` 接管拖放。应用负责文件读取、校验和状态。可用 `selectedInZone` 在原区域展示已选文件 | [Code Package 上传](apps/isp-demo/src/pages/study/StudyModals.tsx) |
+| Folder / ZIP 双入口 | 在 `Upload` 用 `browseActions` 提供两个选择按钮，`onFilesDrop` 接管拖放。应用负责文件读取、校验和状态。单选时已选包只显示 FileChip | [Code Package 上传](apps/isp-demo/src/pages/study/StudyModals.tsx) |
 | 空间有限的紧凑单文件选择字段 | `Field` + `FileBox`。点击选择单文件，`onChange` 提供文件名和原始 `File`，按需提供 `onRemove` | [FileBox 组件](packages/react/src/FileBox/FileBox.tsx) |
 
 ## 按钮

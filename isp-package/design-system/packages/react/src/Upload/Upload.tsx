@@ -3,7 +3,12 @@ import { cx } from '../cx';
 import { useControllable } from '../useControllable';
 import './Upload.css';
 
-/** Figma Upload 377:908：Default / hover（拖入或悬停）/ Uploaded（下方显示文件条） */
+/**
+ * Figma Upload 377:908：Default / hover（拖入或悬停）/ Uploaded。
+ * 已选状态契约：
+ * - 单文件（multiple={false}）：选中后上传框收起，只显示原 FileChip（可移除），不再套虚线外框；移除后恢复上传框。
+ * - 多文件（multiple 默认 true）：保留 FileChip 列表；selectedInZone 时列表替换上传区内容，否则列在上传区下方。
+ */
 export interface UploadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   title?: string;
   hint?: string;
@@ -14,7 +19,7 @@ export interface UploadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCha
   invalid?: boolean;
   /** 是否在下方渲染已选文件条，默认 true */
   showFiles?: boolean;
-  /** Replace the picker with the selected file list inside the same zone. */
+  /** 多文件：已选列表替换上传区内容（单文件已选时始终只显示 FileChip，此项无影响） */
   selectedInZone?: boolean;
   /** 受控文件名列表 */
   files?: string[];
@@ -59,22 +64,33 @@ export function Upload({
   const customBrowse = browseActions != null;
   const acceptsDrop = !customBrowse || Boolean(onFilesDrop);
 
+  const remove = (i: number) => setList(list.filter((_, j) => j !== i));
+  const picker = customBrowse ? null : <input ref={input} type="file" hidden accept={accept} multiple={multiple} disabled={disabled} data-testid="wiz-upload-input"
+    onChange={(e) => { pickFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />;
+  const blockDrop = {
+    onDragOver: (event: DragEvent) => { event.preventDefault(); event.dataTransfer.dropEffect = 'none'; },
+    onDrop: (event: DragEvent) => event.preventDefault(),
+  };
+
   const fileList = showFiles && list.length > 0 && (
     <ul className="wiz-upload__files">
       {list.map((name, i) => (
         <li key={`${name}-${i}`}>
-          <FileChip name={name} onRemove={disabled ? undefined : () => setList(list.filter((_, j) => j !== i))} />
+          <FileChip name={name} onRemove={disabled ? undefined : () => remove(i)} />
         </li>
       ))}
     </ul>
   );
 
+  // 单文件已选：只保留原 FileChip，去掉默认态的虚线上传框；移除后恢复上传框
+  if (!multiple && fileList) {
+    return <div {...rest} className={cx('wiz-upload', className)} {...blockDrop}>{fileList}</div>;
+  }
+
   if (selectedInZone && fileList) {
     return (
       <div {...rest} className={cx('wiz-upload', className)}>
-        <div className={cx('wiz-upload__zone--selected', invalid && 'is-invalid')}
-          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'none'; }}
-          onDrop={(event) => event.preventDefault()}>
+        <div className={cx('wiz-upload__zone--selected', invalid && 'is-invalid')} {...blockDrop}>
           {fileList}
         </div>
       </div>
@@ -98,8 +114,7 @@ export function Upload({
         <i className="ri-file-add-fill wiz-upload__icon" aria-hidden="true" />
         <span className="wiz-upload__title">{title}</span>
         {hint && <span className="wiz-upload__hint">{hint}</span>}
-        {customBrowse ? <div className="wiz-upload__actions">{browseActions}</div> : <input ref={input} type="file" hidden accept={accept} multiple={multiple} disabled={disabled} data-testid="wiz-upload-input"
-          onChange={(e) => { pickFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />}
+        {customBrowse ? <div className="wiz-upload__actions">{browseActions}</div> : picker}
       </div>
       {fileList}
     </div>

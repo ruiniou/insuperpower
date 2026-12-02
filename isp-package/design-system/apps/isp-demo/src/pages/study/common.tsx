@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { IconButton, PopoverMenu, Search, type PopoverMenuItem } from '@wiz/react';
+import { IconButton, PopoverMenu, Search, SideBarTabs, type PopoverMenuItem } from '@wiz/react';
 import { toast } from '../../store/store';
+import './category-nav.css';
 
 export const initials = (n: string) => n.split(' ').map((x) => x[0]).join('').toUpperCase();
 export const eventsLbl = (n: number) => (n === 1 ? '1 event' : n + ' events');
@@ -17,6 +18,55 @@ export function RowMenu({ label, items, onSelect }: { label: string; items: Popo
 export const SearchBox = ({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) => (
   <Search size="compact" width={220} placeholder={placeholder} aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
 );
+
+/**
+ * Asset / Dataset 页共用左导航：固定分组 + 分类列表，复用 SideBarTabs 的交付视觉（不含 Logo / 折叠 / 用户行，那是整页壳用的）。
+ * 搜索中（searching=true）时整体置灰禁用，提示「清空搜索后可切换分类」。
+ */
+export interface CategoryNavItem { id: string; label: string; group: string; count?: number }
+export function CategoryNav({ items, groups, value, onSelect, disabled }: {
+  items: CategoryNavItem[]; groups: string[]; value: string; onSelect: (id: string) => void; disabled?: boolean;
+}) {
+  return (
+    <nav className="cat-nav" aria-label="Categories">
+      {groups.map((group) => (
+        <div key={group} className="cat-nav__group">
+          <div className="cat-nav__group-label">{group}</div>
+          {items.filter((it) => it.group === group).map((it) => (
+            <SideBarTabs key={it.id} icon={null} selectedTone="soft"
+              label={it.count == null ? it.label : <>{it.label} <span className="app-lcn" aria-hidden="true">{it.count}</span></>}
+              active={!disabled && value === it.id} aria-disabled={disabled}
+              onClick={() => { if (!disabled) onSelect(it.id); }} />
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** Asset / Dataset 页共用版式：左导航固定宽度，右侧内容区占满剩余空间并可独立滚动 */
+export function CategoryLayout({ nav, children }: { nav: ReactNode; children: ReactNode }) {
+  return (
+    <div className="cat-layout">
+      {nav}
+      <div className="cat-layout__main">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * 内容区自己的标题行：当前分类名（如 Dataset 还需要带 Mode）+ 该分类自己的操作（主要是 Upload）。
+ * 取代原先把 Upload 塞进全局 PageToolbar 的做法——Search 是全局（跨分类）的，Upload 永远只对当前分类生效，
+ * 两者语义层级不同，不该挤在同一行里；按 PM Demo 的 pa-group-head 结构拆到内容区自己的标题行。
+ */
+export function CategoryContentHead({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="cat-content-head">
+      <h3 className="cat-content-head__title">{title}</h3>
+      {actions && <span className="cat-content-head__actions">{actions}</span>}
+    </div>
+  );
+}
 
 /**
  * 页面工具栏（全局统一版式）：一行 48 高。

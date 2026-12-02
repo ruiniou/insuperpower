@@ -1,5 +1,6 @@
-import { canMaintainAsset } from './assetPermissions';
-import { CODE_TYPES, DS_CATS, FILE_UPLOAD_GROUPS, FILE_OK, MODE_SPACE, SHORT, TYPE } from './assets';
+import { nowIso } from '@wiz/isp';
+import { canMaintainAsset, canPreviewAsset } from './assetPermissions';
+import { CODE_TYPES, DS_CATS, FILE_UPLOAD_GROUPS, FILE_OK, hasDocumentRole, MODE_SPACE, SHORT, sourceKey, sourceTypesFor, TYPE } from './assets';
 import { parseVersionLabel, storedVersionLabel, VERSION_FORMAT_HINT } from './versions';
 import { validateCodePackage } from './codePackage';
 import { DS_FILE_OK } from './actions';
@@ -12,7 +13,7 @@ import { emit, getDb, toast } from './store';
 import { diff, logAudit } from './audit';
 import { memberKey, peopleOf, todayIso, validateMemberRows, validDate, type MemberRow } from './members';
 import { DEMO_TENANT, ME_USER, userById } from './people';
-import type { Asset, BlindAttr, CodePackageMember, Dataset, EventRec, MemberRole, Version } from './types';
+import type { Asset, BlindAttr, CodePackageMember, Dataset, EventRec, MemberRole, Version, VersionRef } from './types';
 
 export { memberKey, peopleOf, validDate };
 
@@ -74,6 +75,32 @@ export interface UploadAssetForm extends AssetUploadContent {
   meta: Record<string, string>;
   reason: string;
   version: string;
+  /** YYYY-MM-DD，可空 */
+  generatedOn?: string;
+  effectiveDate?: string;
+  sourceNote?: string;
+  sourceVersions?: VersionRef[];
+  /** 仅 Protocol / SAP 生效 */
+  amendment?: boolean;
+}
+
+/** 合法的 YYYY-MM-DD 真实日历日 */
+export function validCalendarDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
+export interface SourceCandidate { ref: VersionRef; asset: Asset; version: Version }
+/** Source versions 候选：同 Study、类型在来源映射内、非本 Asset、未归档且有 Preview 权限的准确版本 */
+export function sourceCandidates(sid: string, code: string, assetId: string | null): SourceCandidate[] {
+  const types = sourceTypesFor(code);
+  if (!types.length) return [];
+  return S.assetsOf(sid)
+    .filter((asset) => asset.id !== assetId && types.includes(sourceKey(asset.code)) && canPreviewAsset(asset))
+    .flatMap((asset) => asset.versions.filter((version) => !version.archived)
+      .map((version) => ({ ref: { assetId: asset.id, n: version.n }, asset, version })));
 }
 
 function assetContentError(content: AssetUploadContent, isPackage: boolean): string | undefined {
@@ -93,6 +120,7 @@ function assetContentError(content: AssetUploadContent, isPackage: boolean): str
 export function uploadAsset(f: UploadAssetForm): { errors: Errors } | { asset: Asset; versionNumber: number } {
   if (!isWritable(f.sid)) return { errors: { form: studyReadOnly } };
   const db = getDb(), er: Errors = {}, t = TYPE(f.code);
+  const isPackage = Boolean(CODE_TYPES[f.code]);
   const a = f.assetId === null ? undefined : S.asset(f.assetId);
   if (f.assetId !== null && (!a || a.studyId !== f.sid || a.required || a.code !== f.code)) {
     return { errors: { form: 'Choose a valid asset in this study.' } };
@@ -100,23 +128,36 @@ export function uploadAsset(f: UploadAssetForm): { errors: Errors } | { asset: A
   if (!canMaintainAsset(f.sid, f.code)) {
     return { errors: { form: 'You do not have permission to maintain this asset type.' } };
   }
-  const isPackage = Boolean(CODE_TYPES[f.code]);
   if (!t || (!a && !isPackage && !FILE_UPLOAD_GROUPS.some(({ codes }) => codes.includes(f.code)))) {
     er.code = 'Select a file type.';
   }
-  const name = a?.name ?? f.name.trim();
-  if (!name) er.name = 'Enter a name or choose a file.';
+  // 单文件新建时名称取自文件名（PM Demo 无单独 Name 字段）；代码包需 Package name
+  const name = a?.name ?? (f.name.trim() || (isPackage ? '' : f.fileName.replace(/\.[^.]+$/, '').trim()));
+  if (!name) er.name = isPackage ? 'Enter a package name.' : 'Choose a file.';
   const version = parseVersionLabel(f.version);
   if (!f.version.trim()) er.version = 'Enter a version.';
   else if (!version) er.version = VERSION_FORMAT_HINT;
   else if (a?.versions.some((v) => storedVersionLabel(v.label) === version)) er.version = 'This version already exists.';
-  if (t) t.req.forEach((r) => { if (!(f.meta[r] || '').trim()) er['m:' + r] = 'Required.'; });
   const fileError = assetContentError(f, isPackage);
   if (fileError) er.file = fileError;
+  const generatedOn = f.generatedOn?.trim() ?? '', effectiveDate = f.effectiveDate?.trim() ?? '';
+  if (generatedOn && !validCalendarDate(generatedOn)) er.generatedOn = 'Enter a valid date.';
+  if (effectiveDate && !validCalendarDate(effectiveDate)) er.effectiveDate = 'Enter a valid effective date.';
+  const sourceVersions = f.sourceVersions ?? [];
+  if (sourceVersions.length) {
+    const allowed = sourceCandidates(f.sid, f.code, f.assetId);
+    if (!sourceVersions.every((ref) => allowed.some((c) => c.ref.assetId === ref.assetId && c.ref.n === ref.n))) {
+      er.sourceVersions = 'Select active and accessible source file versions.';
+    }
+  }
   if (!version || Object.keys(er).length) return { errors: er };
   const note = f.reason.trim() || (a ? 'Appended file version' : 'Initial upload');
   const nextN = a ? S.latest(a).n + 1 : 1;
-  const ver = V(nextN, db.me.name, dShort(), note, { label: version, meta: { ...f.meta }, ...(isPackage
+  const sourceNote = f.sourceNote?.trim() ?? '';
+  const ver = V(nextN, db.me.name, dShort(), note, { label: version, meta: { ...f.meta },
+    ...(generatedOn ? { generatedOn } : {}), ...(effectiveDate ? { effectiveDate } : {}), ...(sourceNote ? { sourceNote } : {}),
+    ...(sourceVersions.length > 0 && { sourceVersions: sourceVersions.map((ref) => ({ ...ref })) }),
+    ...(hasDocumentRole(f.code) && f.amendment && { amendment: true }), ...(isPackage
     ? { packageMembers: f.packageMembers?.slice() }
     : { file: f.fileName, ...(f.fileContent && { fileContent: f.fileContent }) }) });
   let target = a;
@@ -135,7 +176,7 @@ export function uploadAsset(f: UploadAssetForm): { errors: Errors } | { asset: A
 
 export function assetVersionDependency(asset: Asset, n: number, action: 'replace' | 'archive') {
   const references = S.assetUsers(asset, n);
-  if (action === 'replace' && references.length) return 'Referenced by an Event.';
+  if (action === 'replace' && references.length) return 'Referenced by an Event. Upload a new version instead.';
   if (action === 'archive' && references.some((event) => event.status !== 'Archived')) return 'Referenced by an active Event.';
 }
 
@@ -167,7 +208,7 @@ export function replaceAssetContent(
   const study = S.study(sid);
   if (study) study.updated = dLong();
   logAudit({ studyId: sid, action: 'Version content replaced', changes: asset.name + ' ' + original.label });
-  toast('Replaced content for ' + asset.name + ' ' + original.label + '.', { type: 'success' });
+  toast('File updated.', { type: 'success' });
   emit();
   return { asset, versionNumber: original.n };
 }
@@ -183,7 +224,7 @@ export function archiveAssetVersion(sid: string, assetId: string, n: number): { 
   const dependency = assetVersionDependency(asset, n, 'archive');
   if (dependency) return { error: dependency };
 
-  asset.versions[index] = { ...version, archived: true };
+  asset.versions[index] = { ...version, archived: true, archivedBy: getDb().me.name, archivedAt: nowIso() };
   const study = S.study(sid);
   if (study) study.updated = dLong();
   logAudit({ studyId: sid, action: 'Version archived', changes: asset.name + ' ' + version.label });

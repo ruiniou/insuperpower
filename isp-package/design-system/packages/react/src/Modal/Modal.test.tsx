@@ -136,8 +136,26 @@ describe('Tooltip / Upload / 按钮', () => {
 it('restores the upload picker after removing the single selection inside the zone', () => {
   const { container } = render(<Upload selectedInZone multiple={false} defaultFiles={['programs.zip']}
     browseActions={<button type="button">Browse package</button>} />);
-  expect(container.querySelector('.wiz-upload__zone--selected')).toContainElement(screen.getByText('programs.zip'));
+  expect(container.querySelector('.wiz-file-chip')).toContainElement(screen.getByText('programs.zip'));
+  expect(container.querySelector('.wiz-upload__zone, .wiz-upload__zone--selected')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Browse package' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Remove programs.zip' }));
   expect(screen.getByRole('button', { name: 'Browse package' })).toBeVisible();
+});
+
+it('shows only the original file chip for a single file, without the dashed upload frame', () => {
+  const onFilesChange = vi.fn();
+  const { container } = render(<Upload multiple={false} onFilesChange={onFilesChange} />);
+  fireEvent.change(screen.getByTestId('wiz-upload-input'), { target: { files: [new File(['x'], 'protocol.pdf')] } });
+  expect(container.querySelector('.wiz-file-chip')).toContainElement(screen.getByText('protocol.pdf'));
+  expect(container.querySelector('.wiz-upload__zone, .wiz-upload__zone--selected')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove protocol.pdf' }));
+  expect(onFilesChange).toHaveBeenLastCalledWith([]);
+  expect(container.querySelector('.wiz-upload__zone')).not.toBeNull();
+});
+
+it('keeps the file chip list for multiple files', () => {
+  const { container } = render(<Upload files={['a.csv', 'b.csv']} />);
+  expect(container.querySelectorAll('.wiz-file-chip')).toHaveLength(2);
+  expect(container.querySelector('.wiz-upload__zone')).not.toBeNull();
 });

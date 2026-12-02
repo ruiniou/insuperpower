@@ -2,7 +2,7 @@ import { emit } from './store';
 
 /** 版本抽屉状态（原型 UI.drawer / UI.pw.drawer）：路由变化时清空，除非 go() 带 drawer；宽度跨打开保留 */
 /** n：版本抽屉里要定位到的版本（内部序号） */
-export type DrawerState = { kind: 'assetV' | 'dsV' | 'studyDetails'; id: string; n?: number } | null;
+export type DrawerState = { kind: 'assetV' | 'dsV' | 'studyDetails'; id: string; n?: number } | { kind: 'dsPkgMember'; pkgId: string; memberId: string } | null;
 export const ui: { drawer: DrawerState; drawerWidth: number; pending: DrawerState | undefined } = { drawer: null, drawerWidth: 440, pending: undefined };
 export const openDrawer = (d: DrawerState) => { ui.drawer = d; emit(); };
 export const setDrawerWidth = (w: number) => { ui.drawerWidth = w; emit(); };
@@ -14,6 +14,7 @@ export type ModalState =
   | { kind: 'createEvent'; sid: string }
   | { kind: 'uploadAsset'; sid: string; assetId: string | null; code: string; replaceVersion?: number }
   | { kind: 'uploadDataset'; sid: string; dsId: string | null; mode: string }
+  | { kind: 'uploadDatasetPackage'; sid: string; type: 'RawData' | 'SDTM' | 'ADaM'; mode: 'Dummy' | 'Synthetic' | 'PROD'; pkgId: string | null }
   | { kind: 'chooseDatasets'; eid: string; space: string }
   | { kind: 'addMembers'; sid: string; userId: string | null }
   | { kind: 'editMember'; sid: string; memberId: string }

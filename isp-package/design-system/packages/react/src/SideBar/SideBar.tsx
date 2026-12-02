@@ -12,7 +12,8 @@ export type SideBarSelectedTone = 'solid' | 'soft';
 export interface SideBarTabsProps extends Omit<HTMLAttributes<HTMLButtonElement>, 'children'> {
   /** Remix 图标类名，null 表示纯文字导航项 */
   icon?: string | null;
-  label?: string;
+  /** 文字，支持末尾附加计数等行内元素（如 <>{'Protocol'} <span className="app-lcn">3</span></>）；collapsed 时用于 title/aria-label，此时请传纯字符串 */
+  label?: ReactNode;
   /** 第二行小字（如最近事件所属 Study）；有则高 44 */
   description?: string;
   /** 当前页（Selected） */
@@ -29,7 +30,7 @@ export function SideBarTabs({ icon = 'ri-home-5-line', label, description, activ
   const st = state ?? (active ? 'selected' : 'unselected');
   return (
     <button type="button" className={cx('wiz-sidebar-tab', `is-${st}`, collapsed && 'is-collapsed', selectedTone === 'soft' && 'is-soft', description && 'has-desc', className)}
-      title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} aria-current={st === 'selected' ? 'page' : undefined} {...rest}>
+      title={collapsed && typeof label === 'string' ? label : undefined} aria-label={collapsed && typeof label === 'string' ? label : undefined} aria-current={st === 'selected' ? 'page' : undefined} {...rest}>
       {(icon || collapsed) && <i className={cx('wiz-sidebar-tab__icon', icon ?? 'ri-home-5-line')} aria-hidden="true" />}
       {!collapsed && (description
         ? <span className="wiz-sidebar-tab__two"><span className="wiz-sidebar-tab__text">{label}</span><small>{description}</small></span>

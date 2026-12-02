@@ -1,62 +1,142 @@
 import { useMemo, useState } from 'react';
-import { Button, EmptyState, IconButton, SegmentedControl, Table, type TableColumn } from '@wiz/react';
+import { Button, Drawer, EmptyState, IconButton, Status, Table, Tabs, type TableColumn } from '@wiz/react';
 import { go } from '../../router';
 import { hrefStudy } from '../../store/actions';
-import { DS_CATS } from '../../store/assets';
-import { cutOf, SPACES, S } from '../../store/selectors';
+import { DSP, memberRows, PKG_CATEGORIES, PKG_MODES } from '../../store/datasetPackages';
+import { dTime } from '../../store/dates';
 import { isWritable } from '../../store/role';
 import { canViewStudyPermissions } from '../../store/studyPermissions';
 import { useDb } from '../../store/store';
-import { openDrawer, openModal, ui } from '../../store/ui';
-import type { Dataset } from '../../store/types';
-import { eventsLbl, PageToolbar, RowMenu, SearchBox } from './common';
-import { DatasetVersionDrawer } from './VersionDrawer';
+import type { DatasetMember, DatasetPackage, PackageMode, PackageType } from '../../store/types';
+import { openDrawer, openModal, setDrawerWidth, ui } from '../../store/ui';
+import { CategoryContentHead, CategoryLayout, CategoryNav, PageToolbar, RowMenu, SearchBox } from './common';
 
-const usedTxt = (d: Dataset) => { const n = S.dsUsers(d).length; return n ? eventsLbl(n) : '—'; };
-const match = (d: Dataset, q: string) => { const n = q.trim().toLowerCase(); return !n || (d.name + ' ' + d.label).toLowerCase().includes(n); };
+interface MemberRow { pkg: DatasetPackage; member: DatasetMember; }
 
-/** #/study/:sid/dataset[/:space]：一张列表页，Mode 是工具栏分段切换（路由里的 space 决定当前值，默认 Dummy），Type 作分组 */
-export function DatasetPage({ sid, space }: { sid: string; space: string | null }) {
+const matches = (row: MemberRow, needle: string) => !needle || [row.pkg.packageName, row.member.datasetName, row.member.cut]
+  .some((value) => value?.toLowerCase().includes(needle));
+
+const HEADER_H = 48;
+
+/**
+ * Dataset 页（Package 模型）：左导航 3 固定分类（RawData / SDTM / ADaM），内有 Mode 页签（Dummy / Synthetic / PROD，带计数）；
+ * 列表按 Member 展平，每行一个数据集成员。顶部全局搜索跨所有分类 + 所有 Mode，按 Package name / Dataset name / Cut 匹配。
+ * 上传入口永远按分类（Upload Package），没有全局上传；Event 侧对 Dataset 的引用仍基于旧模型，见 handoff/18 号文档。
+ */
+export function DatasetPage({ sid }: { sid: string }) {
   useDb();
   const writable = isWritable(sid);
-  const [q, setQ] = useState('');
-  const sp = SPACES.find((s) => s.key === space) ?? SPACES[0];
-  const total = S.datasetsOf(sid).length;
-  const rows = DS_CATS.flatMap((c) => S.datasetsOf(sid, sp.key).filter((d) => d.cat === c && match(d, q)));
-  const upload = (dsId: string | null) => openModal({ kind: 'uploadDataset', sid, dsId, mode: sp.mode });
-  const columns = useMemo<TableColumn[]>(() => [
-    { key: 'name', header: 'Dataset', render: (_v, d: Dataset) => (
-      <span className="app-nm"><i className="ri-database-2-line" aria-hidden="true" /><span className="ds-name"><span className="app-mono app-ell">{d.name}</span><small className="app-ell">{d.label}</small></span></span>
-    ) },
-    { key: 'ver', header: 'Version', width: 140, render: (_v, d: Dataset) => S.latest(d).label },
-    { key: 'cut', header: 'Cut', width: 140, render: (_v, d: Dataset) => cutOf(S.latest(d)) || '—' },
-    { key: 'used', header: 'Used by', width: 190, render: (_v, d: Dataset) => <span className="app-sm">{usedTxt(d)}</span> },
-    { key: 'upd', header: 'Updated', width: 110, render: (_v, d: Dataset) => <span className="app-sm">{S.latest(d).date}</span> },
-    { key: 'more', header: '', width: 56, align: 'right', render: (_v, d: Dataset) => writable
-      ? <RowMenu label={d.name} items={[{ label: 'Open versions', value: 'open' }, { label: 'Upload new version', value: 'up' }]}
-          onSelect={(v) => { if (v === 'open') openDrawer({ kind: 'dsV', id: d.id }); if (v === 'up') upload(d.id); }} />
-      : <RowMenu label={d.name} items={[{ label: 'Open versions', value: 'open' }]}
-          onSelect={(v) => { if (v === 'open') openDrawer({ kind: 'dsV', id: d.id }); }} /> },
-  ], [sid, sp.mode, writable]);
-  const here = S.datasetsOf(sid, sp.key).length;
-  const uploadDatasetButton = writable && <Button variant="primary" leftIcon="ri-upload-2-line" onClick={() => upload(null)}>Upload Dataset</Button>;
+  const [type, setType] = useState<PackageType>('RawData');
+  const [mode, setMode] = useState<PackageMode>('Dummy');
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const searching = needle.length > 0;
+
+  const total = DSP.packagesOf(sid).length;
+  const rowsOf = (t: PackageType, m: PackageMode): MemberRow[] => memberRows(sid, t, m);
+  const rows = useMemo(() => (searching
+    ? PKG_CATEGORIES.flatMap(({ key: t }) => PKG_MODES.flatMap((m) => rowsOf(t, m).filter((r) => matches(r, needle))))
+    : rowsOf(type, mode).filter((r) => matches(r, needle))
+  ), [sid, searching, type, mode, needle]);
+
+  const upload = (pkgId: string | null = null) => openModal({ kind: 'uploadDatasetPackage', sid, type, mode, pkgId });
+  const uploadButton = writable && !searching && (
+    <Button variant="primary" leftIcon="ri-upload-2-line" onClick={() => upload(null)}>Upload Package</Button>
+  );
   const permissions = canViewStudyPermissions(sid) && <IconButton icon="ri-shield-user-line" variant="outline"
-    aria-label="Study Permissions" onClick={() => go(hrefStudy(sid, 'dataset', 'permissions:' + sp.key))} />;
+    aria-label="Study Permissions" onClick={() => go(hrefStudy(sid, 'dataset', 'permissions:' + type))} />;
+
+  const columns: TableColumn[] = [
+    { key: 'pkg', header: 'Package name', render: (_v, { pkg }: MemberRow) => <span className="app-ell">{pkg.packageName}</span> },
+    { key: 'ver', header: 'Version', width: 90, render: (_v, { pkg }: MemberRow) => pkg.version },
+    { key: 'name', header: 'Dataset name', render: (_v, { member }: MemberRow) => <span className="app-mono app-ell">{member.datasetName}</span> },
+    { key: 'cut', header: 'Cut', width: 110, render: (_v, { member }: MemberRow) => member.cut || '—' },
+    { key: 'spec', header: 'Spec', width: 140, render: (_v, { member }: MemberRow) => member.specVersionId || '—' },
+    { key: 'blind', header: 'Blinding protection', width: 160, render: (_v, { pkg, member }: MemberRow) => pkg.mode === 'PROD'
+      ? (member.blindingProtection
+        ? <Status variant="style1" tone={member.blindingProtection === 'blinded' ? 'purple' : 'grey'} textCase="normal">{member.blindingProtection === 'blinded' ? 'Blinded' : 'Unblinded'}</Status>
+        : '—')
+      : null },
+    ...(searching ? [{ key: 'cat', header: 'Category', width: 150, render: (_v: unknown, { pkg }: MemberRow) => <span className="cat-search-result__cat">{pkg.type}, {pkg.mode}</span> } as TableColumn] : []),
+    { key: 'more', header: '', width: 56, align: 'right', render: (_v, row: MemberRow) => writable ? (
+      <RowMenu label={row.member.datasetName} items={[{ label: 'Open details', value: 'open' }, { label: 'Add / replace members', value: 'add' }]}
+        onSelect={(v) => { if (v === 'open') openDrawer({ kind: 'dsPkgMember', pkgId: row.pkg.id, memberId: row.member.id }); if (v === 'add') upload(row.pkg.id); }} />
+    ) : (
+      <RowMenu label={row.member.datasetName} items={[{ label: 'Open details', value: 'open' }]}
+        onSelect={(v) => { if (v === 'open') openDrawer({ kind: 'dsPkgMember', pkgId: row.pkg.id, memberId: row.member.id }); }} />
+    ) },
+  ];
+
+  const nav = <CategoryNav disabled={searching}
+    items={PKG_CATEGORIES.map((c) => ({ id: c.key, label: c.label, group: 'Dataset', count: PKG_MODES.reduce((sum, m) => sum + rowsOf(c.key, m).length, 0) }))}
+    groups={['Dataset']} value={type} onSelect={(id) => setType(id as PackageType)} />;
+
+  const modeTabs = !searching && (
+    <Tabs variant="style-a" value={mode} onChange={(v) => setMode(v as PackageMode)}
+      items={PKG_MODES.map((m) => ({ value: m, label: <>{m} <span className="app-lcn">{rowsOf(type, m).length}</span></> }))} />
+  );
+
   return (
     <div className="studies">
-      {(total > 0 || permissions) && <PageToolbar
-        filters={total > 0 && <SegmentedControl aria-label="Dataset mode" items={SPACES.map((s) => ({ value: s.key, label: s.name }))} value={sp.key} onChange={(v) => go(hrefStudy(sid, 'dataset', v))} />}
-        search={here > 0 && <SearchBox value={q} onChange={setQ} placeholder="Search datasets" />}
-        actions={<>{here > 0 && uploadDatasetButton}{permissions}</>} />}
-      <div className="page-scroll">
-        {rows.length === 0
-          ? <EmptyState title={total === 0 ? 'No datasets yet' : here ? 'No datasets match' : `No ${sp.name} datasets yet`}
-              description={total === 0 ? 'Upload a dataset and pick its mode explicitly.' : here ? 'Clear the search.' : 'Upload a dataset in this mode.'}
-              action={here === 0 ? uploadDatasetButton || undefined : undefined} />
-          : <Table variant="plain" columnLayout="fixed" rowHeight={48} columns={columns} rows={rows} aria-label={sp.name + ' datasets'} groupBy={(d: Dataset) => d.cat}
-              onRowClick={(d: Dataset) => openDrawer({ kind: 'dsV', id: d.id })} activeRow={(d: Dataset) => ui.drawer?.kind === 'dsV' && ui.drawer.id === d.id} />}
-      </div>
-      {ui.drawer?.kind === 'dsV' && <DatasetVersionDrawer id={ui.drawer.id} />}
+      <PageToolbar
+        search={<SearchBox value={query} onChange={setQuery} placeholder="Search package / dataset name or cut" />}
+        actions={permissions || undefined} />
+      <CategoryLayout nav={nav}>
+        <CategoryContentHead title={searching ? 'Search results' : PKG_CATEGORIES.find((c) => c.key === type)?.label ?? type}
+          actions={searching ? undefined : uploadButton} />
+        {modeTabs && <div className="cat-layout__tabs">{modeTabs}</div>}
+        <div className="page-scroll">
+          {rows.length > 0 ? (
+            <Table variant="plain" columnLayout="fixed" rowHeight={48} columns={columns} rows={rows}
+              aria-label={searching ? 'Search results' : `${type} ${mode} datasets`}
+              onRowClick={(row: MemberRow) => openDrawer({ kind: 'dsPkgMember', pkgId: row.pkg.id, memberId: row.member.id })}
+              activeRow={(row: MemberRow) => ui.drawer?.kind === 'dsPkgMember' && ui.drawer.pkgId === row.pkg.id && ui.drawer.memberId === row.member.id} />
+          ) : searching ? (
+            <EmptyState title="No matching datasets" description="Try a different search." />
+          ) : (
+            <EmptyState title={total === 0 ? 'No dataset packages yet' : `No ${mode} datasets in ${type} yet`}
+              description={uploadButton ? 'Upload a package to add the first dataset members.' : undefined}
+              action={uploadButton || undefined} />
+          )}
+        </div>
+      </CategoryLayout>
+      {ui.drawer?.kind === 'dsPkgMember' && <DatasetMemberDrawer pkgId={ui.drawer.pkgId} memberId={ui.drawer.memberId} />}
     </div>
+  );
+}
+
+/** Member 详情抽屉：只读展示 + 版本恒为 1.0 的说明；审计条目按时间倒序列出 */
+function DatasetMemberDrawer({ pkgId, memberId }: { pkgId: string; memberId: string }) {
+  const found = DSP.member(pkgId, memberId);
+  if (!found) return null;
+  const { pkg, member } = found;
+  return (
+    <Drawer className="asset-dataset-drawer" title={member.datasetName} subtitle={`${pkg.packageName}, ${pkg.type} ${pkg.mode}`}
+      top={HEADER_H} width={ui.drawerWidth} onWidthChange={setDrawerWidth} onClose={() => openDrawer(null)} aria-label="Dataset member">
+      <div className="asset-drawer__details">
+        <dl className="asset-drawer__metadata">
+          <dt>Package</dt><dd>{pkg.packageName}</dd>
+          <dt>Version</dt><dd>{pkg.version}</dd>
+          <dt>Original file name</dt><dd>{member.originalFileName}</dd>
+          <dt>Relative path</dt><dd>{member.relativePath}</dd>
+          <dt>Cut</dt><dd>{member.cut || '—'}</dd>
+          {member.dataCutoffDate && <><dt>Data cutoff date</dt><dd>{member.dataCutoffDate}</dd></>}
+          <dt>Spec</dt><dd>{member.specVersionId || '—'}</dd>
+          {pkg.mode === 'PROD' && <><dt>Blinding protection</dt><dd>{member.blindingProtection ?? 'Not set'}</dd></>}
+        </dl>
+        <section className="asset-drawer__section" aria-label="Audit log">
+          <h3>Audit log</h3>
+          {pkg.auditLog.length ? (
+            <ul className="asset-drawer__items">
+              {pkg.auditLog.map((entry) => (
+                <li key={entry.batchId} className="asset-drawer__item">
+                  <span>{entry.action}</span><span className="asset-drawer__muted">{entry.actor}, {dTime(entry.at)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="asset-drawer__muted">No audit entries</p>}
+        </section>
+      </div>
+    </Drawer>
   );
 }

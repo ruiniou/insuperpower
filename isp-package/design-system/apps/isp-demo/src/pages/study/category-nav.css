@@ -1,0 +1,17 @@
+/* Asset / Dataset 左导航 + 右侧内容区版式。固定宽度导航，右侧内容自适应滚动，详见 handoff/17、18 号文档 */
+.cat-layout { display: flex; flex: 1; min-height: 0; }
+.cat-nav { flex: none; width: 188px; padding: 0 var(--wiz-spacing-sm) var(--wiz-spacing-md); overflow-y: auto; border-inline-end: 1px solid var(--wiz-color-border-subtle); }
+/* 首组标题顶部不留空，使导航第一项与右侧内容区（表头 / Mode 页签）顶边对齐；详见 handoff 修复清单 #3 */
+.cat-nav__group:first-child .cat-nav__group-label { padding-top: 0; }
+.cat-nav__group { margin-bottom: var(--wiz-spacing-sm); }
+.cat-nav__group-label { padding: var(--wiz-spacing-sm) var(--wiz-spacing-sm) 4px; font-size: var(--wiz-text-caption-size); color: var(--wiz-color-text-muted); font-weight: 600; }
+.cat-nav .wiz-sidebar-tab { width: 100%; justify-content: flex-start; }
+.cat-layout__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cat-layout__main .page-scroll { flex: 1; min-height: 0; }
+.cat-search-result__cat { color: var(--wiz-color-text-secondary); }
+.cat-layout__result-head { padding: var(--wiz-spacing-sm) var(--wiz-spacing-lg); font-size: var(--wiz-text-caption-size); font-weight: 600; color: var(--wiz-color-text-secondary); }
+.cat-layout__tabs { flex: none; padding: 0 var(--wiz-spacing-lg); border-bottom: 1px solid var(--wiz-color-border-subtle); }
+/* 内容区标题行：分类名 + 该分类自己的操作（Upload）。与左导航第一项顶边对齐，高度同 .page-head 的 48，视觉上是内容区「自己的」工具栏 */
+.cat-content-head { flex: none; min-height: 48px; padding: 0 var(--wiz-spacing-lg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--wiz-spacing-sm); border-bottom: 1px solid var(--wiz-color-border-subtle); }
+.cat-content-head__title { margin: 0; font-size: var(--wiz-text-body-1-size); font-weight: var(--wiz-font-weight-semibold); color: var(--wiz-color-text-primary); }
+.cat-content-head__actions { display: flex; align-items: center; gap: var(--wiz-spacing-sm); }

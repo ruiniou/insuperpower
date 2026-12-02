@@ -49,7 +49,7 @@ export function UnblindStudyModal({ sid }: { sid: string }) {
     closeModal();
   };
   if (confirm) return <ConfirmDialog title="Unblind Study?" tone="danger" description="This unblinds the entire study. Information already revealed cannot be hidden again. Member Roles and blinding status, protection records, locked steps, and Workflow results remain unchanged." confirmLabel="Unblind study" cancelLabel="Keep study blinded" onConfirm={submit} onCancel={() => setConfirm(false)} />;
-  return <Modal title="Unblind study" width={520} onClose={closeModal} footer={<><Button onClick={closeModal}>Keep study blinded</Button><Button variant="danger" onClick={() => { if (!reason.trim()) { setErrors({ reason: 'Enter a reason for this change.' }); return; } setConfirm(true); }}>Review unblinding</Button></>}>
+  return <Modal title="Unblind study" width={520} onClose={closeModal} footer={<><Button onClick={closeModal}>Keep study blinded</Button><Button variant="danger" dangerStyle="solid" onClick={() => { if (!reason.trim()) { setErrors({ reason: 'Enter a reason for this change.' }); return; } setConfirm(true); }}>Review unblinding</Button></>}>
     <div className="app-form">
       {errors.form && <Message tone="error">{errors.form}</Message>}
       <Message tone="warning">The entire study will become Unblinded. Existing protection records remain, but no protection is active while the study is Unblinded.</Message>

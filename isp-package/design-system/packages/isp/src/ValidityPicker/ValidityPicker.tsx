@@ -22,6 +22,8 @@ export interface ValidityPickerProps {
   defaultEnd?: boolean;
   /** 允许清空：有值时浮层底部出现 Clear，清空后 start 为空串、end 为 null（用作筛选条件时，空即不限） */
   clearable?: boolean;
+  /** 只选日期：隐藏时间段与时区，Now 换成 Today，值仍为 `YYYY-MM-DDT00:00`；不与 endable 同用 */
+  dateOnly?: boolean;
   /** Label for the sole date/time in a standalone field. */
   singlePointLabel?: string;
   label?: ReactNode;
@@ -88,7 +90,8 @@ function TimeInput({ iso, label, onFocusRow, onIso }: { iso: string; label: stri
   );
 }
 
-export function ValidityPicker({ value, onChange, endable = false, defaultEnd = false, clearable = false, singlePointLabel, label, required, error, size = 'medium', disabled, placeholder = 'Select start time', className, ...rest }: ValidityPickerProps) {
+export function ValidityPicker({ value, onChange, dateOnly = false, endable: endable0 = false, defaultEnd = false, clearable = false, singlePointLabel, label, required, error, size = 'medium', disabled, placeholder = 'Select start time', className, ...rest }: ValidityPickerProps) {
+  const endable = endable0 && !dateOnly;
   const uid = 'wiz-isp-vp-' + useId().replace(/:/g, '');
   const tz = useMemo(systemTimeZone, []);
   const hasError = error != null && error !== false && error !== '';
@@ -107,7 +110,7 @@ export function ValidityPicker({ value, onChange, endable = false, defaultEnd = 
   const sync = (d: Validity) => setTxt({ sd: formatDate(d.start), ed: d.end ? formatDate(d.end) : '' });
   const openPop = () => {
     if (disabled) return;
-    const start = isValidIso(value.start) ? value.start : nowIso();
+    const start = isValidIso(value.start) ? value.start : dateOnly ? nowIso().slice(0, 10) + 'T00:00' : nowIso();
     const hasEnd = endable && value.end && isValidIso(value.end);
     const end = hasEnd ? value.end : (endable && defaultEnd && !value.start ? addMinutes(start, 60) : null);
     const d: Validity = { start, end };
@@ -201,26 +204,29 @@ export function ValidityPicker({ value, onChange, endable = false, defaultEnd = 
         <input className="wiz-isp-vp__in wiz-isp-vp__in--date" aria-label={`${title} date`} placeholder="MM/DD/YYYY" value={d} autoComplete="off"
           onFocus={() => setActive(which)} onChange={(e) => setTxt((t) => ({ ...t, [which === 'start' ? 'sd' : 'ed']: e.target.value }))} onBlur={() => commitDate(which)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitDate(which); } }} />
-        <span className="wiz-isp-vp__div" aria-hidden="true" />
-        <TimeInput iso={draft[which] ?? draft.start} label={`${title} time`} onFocusRow={() => setActive(which)} onIso={(iso) => applyIso(which, iso)} />
+        {!dateOnly && <>
+          <span className="wiz-isp-vp__div" aria-hidden="true" />
+          <TimeInput iso={draft[which] ?? draft.start} label={`${title} time`} onFocusRow={() => setActive(which)} onIso={(iso) => applyIso(which, iso)} />
+        </>}
       </div>
     );
   };
 
   const has = isValidIso(value.start);
+  const shown = has ? (dateOnly ? formatDate(value.start) : formatRange(value.start, endable ? value.end : null)) : '';
   return (
     <Field label={label} required={required} error={error} size={size} htmlFor={uid} errorId={`${uid}-err`} className={cx('wiz-isp-vp-field', className)}>
       <FieldBox ref={trigger} id={uid} state={open && st === 'default' ? 'focus' : st} className="wiz-isp-vp__box" tabIndex={disabled ? -1 : 0} role="combobox" aria-haspopup="dialog" aria-expanded={open}
         aria-label={rest['aria-label']} aria-invalid={st === 'error' || undefined} aria-describedby={st === 'error' ? `${uid}-err` : undefined} aria-disabled={disabled || undefined}
         onMouseDown={(e) => { if (disabled) return; e.preventDefault(); trigger.current?.focus(); if (open) close(false); else openPop(); }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); if (!open) openPop(); } }}>
-        <span className={cx('wiz-isp-vp__value', !has && 'is-placeholder')} title={has ? formatRange(value.start, endable ? value.end : null) : undefined}>
-          {has ? formatRange(value.start, endable ? value.end : null) : placeholder}
+        <span className={cx('wiz-isp-vp__value', !has && 'is-placeholder')} title={has ? shown : undefined}>
+          {has ? shown : placeholder}
         </span>
         <i className="ri-calendar-line wiz-isp-vp__icon" aria-hidden="true" />
       </FieldBox>
       {open && createPortal(
-        <div ref={pop} role="dialog" aria-label="Choose date and time" className="wiz-isp-vp" style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: 'hidden' }}
+        <div ref={pop} role="dialog" aria-label={dateOnly ? 'Choose date' : 'Choose date and time'} className="wiz-isp-vp" style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: 'hidden' }}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
           <div className="wiz-isp-vp__fields">
             {fieldEl('start')}
@@ -231,7 +237,7 @@ export function ValidityPicker({ value, onChange, endable = false, defaultEnd = 
             <div className="wiz-isp-vp__head">
               <span className="wiz-isp-vp__month">{MONTHS[view.mo - 1]} {view.y}</span>
               <span className="wiz-isp-vp__nav">
-                <Button variant="link" size="small" onClick={() => { const n = parseIso(nowIso())!; apply(active, { y: n.y, mo: n.mo, d: n.d, h: n.h, mi: n.mi }); }}>Now</Button>
+                <Button variant="link" size="small" onClick={() => { const n = parseIso(nowIso())!; apply(active, dateOnly ? { y: n.y, mo: n.mo, d: n.d } : { y: n.y, mo: n.mo, d: n.d, h: n.h, mi: n.mi }); }}>{dateOnly ? 'Today' : 'Now'}</Button>
                 <IconButton size="small" icon="ri-arrow-left-s-line" aria-label="Previous month" onClick={() => shift(-1)} />
                 <IconButton size="small" icon="ri-arrow-right-s-line" aria-label="Next month" onClick={() => shift(1)} />
               </span>
@@ -248,11 +254,11 @@ export function ValidityPicker({ value, onChange, endable = false, defaultEnd = 
               })}
             </div>
           </div>
-          <div className="wiz-isp-vp__foot">
+          {(!dateOnly || endable || (clearable && isValidIso(value.start))) && <div className="wiz-isp-vp__foot">
             {endable && <Switch size="small" label="End time" checked={!!draft.end} onChange={toggleEnd} />}
             {clearable && isValidIso(value.start) && <Button variant="link" size="small" onClick={() => { onChange({ start: '', end: null }); close(); }}>Clear</Button>}
-            <span className="wiz-isp-vp__tz" title={tz.name}>{tz.label}</span>
-          </div>
+            {!dateOnly && <span className="wiz-isp-vp__tz" title={tz.name}>{tz.label}</span>}
+          </div>}
         </div>,
         document.body,
       )}

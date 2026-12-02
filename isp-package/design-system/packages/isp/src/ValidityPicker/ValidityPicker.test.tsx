@@ -144,3 +144,22 @@ describe('ValidityPicker clearable', () => {
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 });
+
+describe('dateOnly', () => {
+  it('只显示日期：无时间段、无时区，Today 取当天，展示 MM/DD/YYYY', () => {
+    const onChange = vi.fn();
+    function DateHost() {
+      const [v, setV] = useState<Validity>({ start: '2026-11-02T00:00', end: null });
+      return <ValidityPicker dateOnly aria-label="Generated on" value={v} onChange={(x) => { setV(x); onChange(x); }} />;
+    }
+    render(<DateHost />);
+    expect(screen.getByRole('combobox', { name: 'Generated on' })).toHaveTextContent('11/02/2026');
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Generated on' }));
+    const dialog = screen.getByRole('dialog', { name: 'Choose date' });
+    expect(dialog.querySelector('.wiz-isp-vp__in--time')).toBeNull();
+    expect(dialog.querySelector('.wiz-isp-vp__tz')).toBeNull();
+    fireEvent.click(screen.getByRole('gridcell', { name: '20' }));
+    expect(onChange).toHaveBeenLastCalledWith({ start: '2026-11-20T00:00', end: null });
+    expect(screen.getByRole('button', { name: 'Today' })).toBeVisible();
+  });
+});

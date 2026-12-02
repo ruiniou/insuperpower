@@ -124,7 +124,6 @@ export function DeleteStudyModal({ sid }: { sid: string }) {
     <ConfirmDialog
       title={`Delete ${study.name}`}
       tone="danger"
-      primaryDanger
       width={480}
       description="You can’t restore this Study after deletion."
       confirmLabel="Sign and Delete"

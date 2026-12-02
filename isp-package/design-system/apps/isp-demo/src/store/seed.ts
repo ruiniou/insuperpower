@@ -1,5 +1,5 @@
 import { DEMO_TENANT, TENANT_USERS, userByName } from './people';
-import type { AuditAction, Baseline, BlindAttr, Database, EventRec, Flow, MemberRole, Study, Version } from './types';
+import type { AuditAction, Baseline, BlindAttr, Database, DatasetPackage, EventRec, Flow, MemberRole, Study, Version } from './types';
 
 export const V = (n: number, by: string, date: string, note = '', o: Partial<Version> = {}): Version => ({ n, label: 'v' + n, by, date, note, ...o });
 /** Asset 版本：label 是用户填写的版本号 */
@@ -33,15 +33,15 @@ export function createSeed(): Database {
       { id: 'STU-003', name: 'Lymphoma Phase I Trial', ta: 'Hematology', phase: 'Phase I', admin: 'Wang Fang', lifecycle: 'ARCHIVED', blinding: 'Unblinded', updated: 'Sep 18, 2026', desc: '', tenant: DEMO_TENANT, createdBy: 'Wang Fang', createdAt: 'Mar 5, 2026' },
     ] as Study[]).concat(Array.from({ length: 45 }, (_, i): Study => ({ id: 'TMP-' + String(i + 1).padStart(3, '0'), name: 'Temp pagination study ' + (i + 1), ta: ['Oncology', 'Hematology', 'Cardiology'][i % 3], phase: 'Phase II', admin: 'Zhao Min', lifecycle: 'ACTIVE' as const, blinding: 'Unblinded' as const, updated: 'Oct 20, 2026', desc: '', tenant: DEMO_TENANT, createdBy: 'Zhao Min', createdAt: 'Sep 2, 2026' }))), // TEMP-PAGINATION 预览用，看完删除
     assets: [
-      { id: 'A1', studyId: 'STU-001', name: 'STU-001 Protocol', code: 'PROTOCOL', tl: 'Protocol', icon: 'doc', source: 'Uploaded', versions: [AV(2, 'Amendment 1', 'Li Wei', 'Oct 12', 'Approved'), AV(1, 'v1.0', 'Li Wei', 'Oct 3')] },
-      { id: 'A2', studyId: 'STU-001', name: 'STU-001 SAP', code: 'SAP', tl: 'SAP', icon: 'doc', source: 'Uploaded', versions: [AV(3, 'v3.0', 'Chen Yu', 'Oct 28', 'Revised sensitivity analyses'), AV(2, 'v2.0', 'Li Wei', 'Oct 15', 'Approved'), AV(1, 'v1.0', 'Li Wei', 'Oct 3')].map(sampleSapFile) },
-      { id: 'A3', studyId: 'STU-001', name: 'STU-001 CRF', code: 'CRF', tl: 'CRF', icon: 'doc', source: 'Uploaded', versions: [AV(2, 'v2.0', 'Zhao Min', 'Oct 22', 'Revised forms'), AV(1, 'v1.0', 'Zhao Min', 'Oct 14', 'Approved')] },
-      { id: 'A4', studyId: 'STU-001', name: 'STU-001 ADaM Spec', code: 'ADAM_SPEC', tl: 'ADaM Spec', icon: 'doc', source: 'Uploaded', versions: [AV(3, 'v1.2', 'Li Wei', 'Oct 20'), AV(2, 'v1.1', 'Li Wei', 'Oct 14'), AV(1, 'v1.0', 'Li Wei', 'Oct 8')] },
-      { id: 'A5', studyId: 'STU-001', name: 'STU-001 SDTM Spec', code: 'SDTM_SPEC', tl: 'SDTM Spec', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v1.0', 'Li Wei', 'Oct 20')] },
-      { id: 'A6', studyId: 'STU-001', name: 'Primary Analysis TOC', code: 'TOC_TFL_DEFINITION', tl: 'TOC', icon: 'list', source: 'Promoted from WF-03', versions: [AV(1, 'v1.0', 'Li Wei', 'Oct 30')] },
-      { id: 'A7', studyId: 'STU-001', name: 'Primary Analysis Mock Shell', code: 'TABLE_SHELL', tl: 'Shell', icon: 'shell', source: 'Promoted from WF-03', versions: [AV(2, 'v1.1', 'Li Wei', 'Oct 31'), AV(1, 'v1.0', 'Li Wei', 'Oct 29')] },
-      { id: 'A8', studyId: 'STU-001', name: 'Primary Analysis SAS code', code: 'TFL_PRODUCTION_CODE', tl: 'Prod. code', icon: 'code', source: 'Promoted from WF-04', versions: [AV(1, 'v1.0', 'Chen Yu', 'Nov 1')] },
-      { id: 'A12', studyId: 'STU-001', name: 'SDTM Demographics Code Package', code: 'SDTM_PROGRAM', tl: 'SDTM Code (DEV)', icon: 'code', source: 'Uploaded', versions: [
+      { id: 'A1', studyId: 'STU-001', name: 'STU-001 Protocol', code: 'PROTOCOL', tl: 'Protocol', icon: 'doc', source: 'Uploaded', versions: [{ ...AV(2, 'v2.0', 'Li Wei', '2026-10-12T09:14', 'Approved'), amendment: true }, AV(1, 'v1.0', 'Li Wei', '2026-10-03T11:02')] },
+      { id: 'A2', studyId: 'STU-001', name: 'STU-001 SAP', code: 'SAP', tl: 'SAP', icon: 'doc', source: 'Uploaded', versions: [AV(3, 'v3.0', 'Chen Yu', '2026-10-28T14:28', 'Revised sensitivity analyses'), AV(2, 'v2.0', 'Li Wei', '2026-10-15T16:45', 'Approved'), AV(1, 'v1.0', 'Li Wei', '2026-10-03T10:07')].map(sampleSapFile) },
+      { id: 'A3', studyId: 'STU-001', name: 'STU-001 CRF', code: 'CRF', tl: 'CRF', icon: 'doc', source: 'Uploaded', versions: [AV(2, 'v2.0', 'Zhao Min', '2026-10-22T13:33', 'Revised forms'), AV(1, 'v1.0', 'Zhao Min', '2026-10-14T15:52', 'Approved')] },
+      { id: 'A4', studyId: 'STU-001', name: 'STU-001 ADaM Spec', code: 'ADAM_SPEC', tl: 'ADaM Spec', icon: 'doc', source: 'Uploaded', versions: [AV(3, 'v1.2', 'Li Wei', '2026-10-20T09:48'), AV(2, 'v1.1', 'Li Wei', '2026-10-14T11:21'), AV(1, 'v1.0', 'Li Wei', '2026-10-08T17:03')] },
+      { id: 'A5', studyId: 'STU-001', name: 'STU-001 SDTM Spec', code: 'SDTM_SPEC', tl: 'SDTM Spec', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v1.0', 'Li Wei', '2026-10-20T10:40')] },
+      { id: 'A6', studyId: 'STU-001', name: 'Primary Analysis TOC', code: 'TOC_TFL_DEFINITION', tl: 'TOC', icon: 'list', source: 'Promoted from WF-03', versions: [AV(1, 'v1.0', 'Li Wei', '2026-10-30T09:55')] },
+      { id: 'A7', studyId: 'STU-001', name: 'Primary Analysis Mock Shell', code: 'TABLE_SHELL', tl: 'Shell', icon: 'shell', source: 'Promoted from WF-03', versions: [AV(2, 'v1.1', 'Li Wei', '2026-10-31T09:14'), AV(1, 'v1.0', 'Li Wei', '2026-10-29T11:02')] },
+      { id: 'A8', studyId: 'STU-001', name: 'Primary Analysis SAS code', code: 'TFL_PRODUCTION_CODE', tl: 'Prod. code', icon: 'code', source: 'Promoted from WF-04', versions: [AV(1, 'v1.0', 'Chen Yu', '2026-11-01T14:28')] },
+      { id: 'A12', studyId: 'STU-001', name: 'SDTM Demographics Code Package', code: 'SDTM_PROGRAM', tl: 'SDTM Code Package', icon: 'code', source: 'Uploaded', versions: [
         V(1, 'Li Wei', 'Oct 30', '', {
           label: 'v1.0',
           file: 'dm.sas',
@@ -49,8 +49,8 @@ export function createSeed(): Database {
         }),
       ] },
       { id: 'A9', studyId: 'STU-001', name: '', code: 'ACRF', tl: 'aCRF', icon: 'doc', required: true, versions: [] },
-      { id: 'A10', studyId: 'STU-002', name: 'STU-002 Protocol', code: 'PROTOCOL', tl: 'Protocol', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v1.0', 'Zhao Min', 'Oct 20', 'Approved')] },
-      { id: 'A11', studyId: 'STU-002', name: 'STU-002 SAP', code: 'SAP', tl: 'SAP', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v0.9', 'Zhao Min', 'Oct 24')] },
+      { id: 'A10', studyId: 'STU-002', name: 'STU-002 Protocol', code: 'PROTOCOL', tl: 'Protocol', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v1.0', 'Zhao Min', '2026-10-20T16:45', 'Approved')] },
+      { id: 'A11', studyId: 'STU-002', name: 'STU-002 SAP', code: 'SAP', tl: 'SAP', icon: 'doc', source: 'Uploaded', versions: [AV(1, 'v0.9', 'Zhao Min', '2026-10-24T10:07')] },
     ],
     baselines: [
       { id: 'B3', studyId: 'STU-001', label: 'v3.0', slots: { PROTOCOL: { assetId: 'A1', n: 2 }, SAP: { assetId: 'A2', n: 3 } }, by: 'Chen Yu', date: 'Oct 28', note: '' },
@@ -61,6 +61,7 @@ export function createSeed(): Database {
     datasets: [],
     protections: [],
     events: [],
+    datasetPackages: [],
   };
 
   const d = (id: string, space: 'dummy' | 'synthetic' | 'prod', cat: string, name: string, label: string, versions: Version[]) =>
@@ -91,11 +92,33 @@ export function createSeed(): Database {
   const CUT: Record<string, Record<number, string>> = { D1: { 1: 'C01', 2: 'C01', 3: 'C02' }, D2: { 1: 'C01', 2: 'C01', 3: 'C02' }, D3: { 2: 'C01', 3: 'C02' } };
   Object.entries(CUT).forEach(([id, byN]) => db.datasets.find((x) => x.id === id)!.versions.forEach((v) => { if (byN[v.n]) v.meta = { ...v.meta, cut: byN[v.n] }; }));
 
+  // Dataset Package 模型种子数据（与上面的旧 datasets 并存；Event 侧暂未迁移到 Package，见 handoff/18 号文档）
+  const pkg = (id: string, studyId: string, packageName: string, type: DatasetPackage['type'], mode: DatasetPackage['mode'],
+    members: DatasetPackage['members'], createdAt: string, createdBy: string): DatasetPackage => ({
+    id, packageName, type, mode, version: '1.0', studyId, members,
+    auditLog: [{ batchId: id + '-B1', action: 'create-package', actor: createdBy, at: createdAt, affectedCuts: members.map((m) => m.cut).filter((c): c is string => !!c) }],
+  });
+  const mb = (datasetName: string, cut?: string, blindingProtection?: 'blinded' | 'unblinded', dataCutoffDate?: string) => ({
+    id: datasetName + '-' + (cut || 'v1'), datasetName, originalFileName: datasetName.toLowerCase() + '.sas7bdat',
+    relativePath: './' + datasetName.toLowerCase() + '.sas7bdat', cut, dataCutoffDate, blindingProtection,
+  });
+  db.datasetPackages.push(
+    pkg('PKG-RD-001', 'STU-001', 'RawData intake batch 1', 'RawData', 'Dummy', [mb('DEMOG_RAW', 'C01'), mb('LAB_RAW', 'C01')], '2026-10-08T09:00', 'Li Wei'),
+    pkg('PKG-RD-002', 'STU-001', 'RawData intake PROD', 'RawData', 'PROD', [mb('DEMOG_RAW', 'C01', 'unblinded', '2026-10-26')], '2026-10-26T10:00', 'Wang Fang'),
+    pkg('PKG-SD-001', 'STU-001', 'SDTM dummy v2', 'SDTM', 'Dummy', [mb('DM', 'C02'), mb('AE', 'C02'), mb('LB', 'C01'), mb('VS', 'C01')], '2026-10-21T09:00', 'Li Wei'),
+    pkg('PKG-SD-002', 'STU-001', 'SDTM synthetic', 'SDTM', 'Synthetic', [mb('DM'), mb('AE')], '2026-10-24T09:00', 'Chen Yu'),
+    pkg('PKG-SD-003', 'STU-001', 'SDTM PROD batch B-0412', 'SDTM', 'PROD', [mb('DM', undefined, 'unblinded', '2026-10-27')], '2026-10-27T09:00', 'Wang Fang'),
+    pkg('PKG-AD-001', 'STU-001', 'ADaM dummy v1', 'ADaM', 'Dummy', [mb('ADSL', 'C02'), mb('ADAE'), mb('ADLB')], '2026-10-28T09:00', 'Li Wei'),
+    pkg('PKG-AD-002', 'STU-001', 'ADaM synthetic', 'ADaM', 'Synthetic', [mb('ADSL')], '2026-10-25T09:00', 'Chen Yu'),
+    pkg('PKG-AD-003', 'STU-001', 'ADaM PROD batch B-0412', 'ADaM', 'PROD', [mb('ADSL', undefined, 'unblinded', '2026-10-28')], '2026-10-28T09:00', 'Wang Fang'),
+    pkg('PKG-SD-004', 'STU-002', 'SDTM interim PROD', 'SDTM', 'PROD', [mb('DM', undefined, 'blinded', '2026-10-25')], '2026-10-25T09:00', 'Zhao Min'),
+  );
+
   const events: EventRec[] = [
     {
       id: 'EVT-001', studyId: 'STU-001', name: 'Primary Analysis', status: 'In progress', owner: 'Li Wei', goal: '', scope: 'FORMAL', reason: '',
       adopted: 'WF-03 SAP v2.0 baseline',
-      wfs: [{ id: 'WF-01', loop: 'A', owner: 'Li Wei', created: 'Oct 27', updated: 'Oct 31', inputs: { SAP: 'SAP v2.0', Protocol: 'Protocol Amendment 1' } }, { id: 'WF-02', loop: 'B', owner: 'Chen Yu', created: 'Oct 29', updated: 'Nov 2', inputs: { Dataset: '3 pinned' } }],
+      wfs: [{ id: 'WF-01', loop: 'A', owner: 'Li Wei', created: 'Oct 27', updated: 'Oct 31', inputs: { SAP: 'SAP v2.0', Protocol: 'Protocol v2.0' } }, { id: 'WF-02', loop: 'B', owner: 'Chen Yu', created: 'Oct 29', updated: 'Nov 2', inputs: { Dataset: '3 pinned' } }],
       updated: 'Oct 31, 2026', members: 5,
       refs: { assets: { A1: { v: 2, use: 'Generate Shell' }, A2: { v: 2, use: 'Generate Shell' }, A4: { v: 3, use: 'Generate Shell, Generate Code' } }, datasets: { D3: { v: 2, use: 'Generate Code' }, D6: { v: 1, use: 'Generate Code' }, D7: { v: 1, use: 'Generate Code' } } },
       produced: [
@@ -147,6 +170,18 @@ export function createSeed(): Database {
         prog: { toc: 0, shell: 0, prodCode: 0, qcCode: 0, prodResult: 0, qcResult: 0, pkg: 0 }, wf: { A: 'WF-01', B: null },
       }),
     },
+    // 快捷入口：TOC 已锁定、Shell 待评审，直接进 Shell 编辑器（#/event/EVT-005/review/shell）
+    {
+      id: 'EVT-005', studyId: 'STU-002', name: 'Shell Review Demo', status: 'In progress', owner: 'Zhao Min', goal: '', scope: 'FORMAL', reason: '',
+      adopted: '—', updated: 'Nov 30, 2026', members: 2, wfs: [],
+      refs: { assets: {}, datasets: {} },
+      produced: [],
+      flow: newFlow({
+        ui: { sel: 'shell', edge: null, inputsOpen: false, confirm: null },
+        st: { toc: 'locked', shell: 'review', prodCode: 'empty', qcCode: 'empty', prodResult: 'empty', qcResult: 'empty', pkg: 'empty' },
+        prog: { toc: 24, shell: 24, prodCode: 0, qcCode: 0, prodResult: 0, qcResult: 0, pkg: 0 },
+      }),
+    },
   ];
   db.events = events;
 
@@ -170,18 +205,6 @@ export function createSeed(): Database {
     db.audit.push({ id: 'AU-' + String(++db.seq.audit).padStart(4, '0'), studyId, time, actor, action, changes, reason });
   };
   au('STU-001', '2026-08-12T10:05', 'Wang Fang', 'Study created', 'STU-001');
-    // 快捷入口：TOC 已锁定、Shell 待评审，直接进 Shell 编辑器（#/event/EVT-005/review/shell）
-    {
-      id: 'EVT-005', studyId: 'STU-002', name: 'Shell Review Demo', status: 'In progress', owner: 'Zhao Min', goal: '', scope: 'FORMAL', reason: '',
-      adopted: '—', updated: 'Nov 30, 2026', members: 2, wfs: [],
-      refs: { assets: {}, datasets: {} },
-      produced: [],
-      flow: newFlow({
-        ui: { sel: 'shell', edge: null, inputsOpen: false, confirm: null },
-        st: { toc: 'locked', shell: 'review', prodCode: 'empty', qcCode: 'empty', prodResult: 'empty', qcResult: 'empty', pkg: 'empty' },
-        prog: { toc: 24, shell: 24, prodCode: 0, qcCode: 0, prodResult: 0, qcResult: 0, pkg: 0 },
-      }),
-    },
   au('STU-001', '2026-08-14T09:20', 'Wang Fang', 'Study Admin transferred', 'Wang Fang → User Name', 'Wang Fang moves to the Lymphoma program. User Name leads NSCLC statistics.');
   au('STU-001', '2026-09-01T14:30', 'User Name', 'Member added', 'Zhao Min (DM), Wang Fang (VIEW)', 'Data management and sponsor oversight join for the first data cut.');
   au('STU-001', '2026-09-20T11:12', 'User Name', 'Blinding status changed', 'Li Wei: Unspecified → Unblinded', 'Li Wei prepares unblinded safety outputs for the DMC.');
