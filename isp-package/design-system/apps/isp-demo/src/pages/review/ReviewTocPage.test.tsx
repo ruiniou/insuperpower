@@ -9,7 +9,7 @@ import { reviewStep } from './route';
 let toasts: string[] = [];
 beforeEach(() => { resetDb(); resetReviewUi(); toasts = []; setToastHandler((m) => toasts.push(m)); S.event('EVT-003')!.flow.st.toc = 'review'; });
 afterEach(() => { vi.useRealTimers(); });
-const lockBtn = () => screen.getByRole('button', { name: /Lock \+ Approve/ });
+const lockBtn = () => screen.getByRole('button', { name: /^Approve$/ });
 
 describe('rvCommit（规则 4.5）', () => {
   it('toc 在 review：锁定，shell 为 empty 则自动 running，Workflow 更新时间刷新', () => {
@@ -62,9 +62,9 @@ describe('Review TOC 页', () => {
     expect(screen.getByText('4 / 4 Reviewed')).toBeInTheDocument();
     expect(lockBtn()).not.toHaveAttribute('aria-disabled');
     fireEvent.click(lockBtn());
-    const pop = screen.getByRole('dialog', { name: 'Lock + Approve' });
+    const pop = screen.getByRole('dialog', { name: 'Approve and lock' });
     expect(pop).toHaveTextContent('Locks the TOC and makes it read-only. Shell generation starts next.');
-    act(() => { fireEvent.click(within(pop).getByRole('button', { name: 'Lock + Approve' })); });
+    act(() => { fireEvent.click(within(pop).getByRole('button', { name: 'Approve' })); });
     expect(getDb().events.find((x) => x.id === 'EVT-003')!.flow.st.toc).toBe('locked');
     expect(lockBtn()).toBeDisabled();
     expect(lockBtn()).toHaveAttribute('title', 'Locked');

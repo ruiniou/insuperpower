@@ -21,10 +21,10 @@ const add = (el: Element, text: string) => {
 };
 
 describe('Shell Comment 模式（handoff 21）', () => {
-  it('入口在 Lock + Approve 左侧，是开关；模式中工具条禁用', () => {
+  it('入口在 Approve 左侧，是开关；模式中工具条禁用', () => {
     render(<ReviewShellPage eid={EID} />);
     const btns = Array.from(document.querySelectorAll('.rv-hdr__acts button')).map((b) => b.getAttribute('aria-label') || b.textContent);
-    expect(btns.indexOf('Comment')).toBeLessThan(btns.indexOf('Lock + Approve'));
+    expect(btns.indexOf('Comment')).toBeLessThan(btns.indexOf('Approve'));
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(toggle());
     expect(toggle().getAttribute('aria-pressed')).toBe('true');

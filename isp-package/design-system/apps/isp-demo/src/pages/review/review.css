@@ -105,11 +105,12 @@
 .rv-paper.is-listing { max-width: 880px; }
 .rv-paper.is-z0 { font-size: var(--wiz-text-label-size); }
 .rv-paper.is-z2 { font-size: var(--wiz-text-body-1-size); }
+.rv-nd, .rv-paper__row, .rv-paper__hc { border-radius: var(--wiz-radius-xs); }
 .rv-nd { cursor: pointer; }
 .rv-nd:hover, .rv-paper__row:hover, .rv-paper__hc:hover { background: var(--wiz-color-primary-soft); }
 .rv-nd.is-sel { background: var(--wiz-brand-blue-20); }
 /* 整行 / 整列选中：蓝框叠加，不改布局 */
-.rv-paper__frame { position: absolute; z-index: 1; border-radius: var(--wiz-radius-xs); box-shadow: 0 0 0 2px var(--wiz-brand-blue-60); pointer-events: none; }
+.rv-paper__frame { position: absolute; z-index: 1; outline: 2px solid var(--wiz-brand-blue-60); pointer-events: none; }
 .rv-paper__tt { position: relative; padding: 2px 0 var(--wiz-spacing-sm); text-align: center; font-weight: var(--wiz-font-weight-semibold); }
 .rv-paper__tedit { display: flex; align-items: center; justify-content: center; gap: var(--wiz-spacing-xs); }
 .rv-paper__tedit .rv-fld { max-width: 360px; }

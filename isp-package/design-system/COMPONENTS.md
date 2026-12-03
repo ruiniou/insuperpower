@@ -104,7 +104,7 @@
 | Splitter | 可拖拽分隔条 | 稳定 |
 | Card | 卡片容器；`--wiz-card-padding` 钩子 | 无 Wiz 稿 |
 | Drawer | 右侧覆盖层抽屉，可拖宽；DrawerRow（键值操作行）、DrawerSectionHead（目录 `drawer/`） | 无 Wiz 稿 |
-| StepNav | 步骤导航：图标加文字，步骤间 →，当前步骤灰底并带 `aria-current="step"`，已锁定步骤显示小锁，高 36；Review 页头用（规则 4.6） | 无 Wiz 稿 |
+| StepNav | 步骤导航：单行步骤圆角 8px，内部图标底圆角 4px，图文间距 6px，步骤间 →，当前步骤灰底并带 `aria-current="step"`，已锁定步骤显示小锁，高 36；Review 页头用（规则 4.6） | 无 Wiz 稿 |
 | PanelHead | 面板 Head：高 48，左图标（悬停文字）、标题（Body 2，13 px，Medium）、中性状态文字，右操作区，可选第二行工具条 | 无 Wiz 稿 |
 | KeyValueRow | 通用键值行：键列宽与最小行高可配，值可单行省略或换行，可带操作；`DrawerRow` 暂保持独立实现 | 无 Wiz 稿 |
 

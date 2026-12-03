@@ -61,7 +61,7 @@ function Handle({ axis, label, items, on, onOpen }: { axis: 'row' | 'col'; label
   );
   return (
     <span className={'rv-sh__handle rv-sh__handle--' + axis + (open ? ' is-open' : '')} onClick={stop}>
-      <PopoverMenu width={200} open={open} onOpenChange={(o) => { setOpen(o); if (o) onOpen(); }} items={items}
+      <PopoverMenu portal width={200} open={open} onOpenChange={(o) => { setOpen(o); if (o) onOpen(); }} items={items}
         trigger={grip} />
     </span>
   );

@@ -10,7 +10,7 @@ const EID = 'EVT-003';
 beforeEach(() => { resetDb(); resetReviewUi(); const e = S.event(EID)!; e.flow.st.toc = 'locked'; e.flow.st.shell = 'review'; });
 const paper = () => document.querySelector('.rv-paper') as HTMLElement;
 const confirmBtn = () => screen.queryByRole('button', { name: 'Confirm Scope' });
-const lockBtn = () => screen.getByRole('button', { name: /Lock \+ Approve/ });
+const lockBtn = () => screen.getByRole('button', { name: /^Approve$/ });
 
 describe('标题拼接（3.4）', () => {
   it('Section 14 的 Listing 显示为 Table；人群为空时括号一并省略', () => {

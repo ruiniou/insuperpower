@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { cx } from '../cx';
 import { useEdgeFit } from '../useEdgeFit';
@@ -83,24 +84,26 @@ export interface PopoverMenuProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
   align?: 'left' | 'right';
   /** 菜单最小宽度（默认 200） */
   width?: number;
+  /** Render outside clipping scroll containers. */
+  portal?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-export function PopoverMenu({ trigger, items, onSelect, multiple = false, align = 'left', width = 200, open: openProp, onOpenChange, className, ...rest }: PopoverMenuProps) {
+export function PopoverMenu({ trigger, items, onSelect, multiple = false, align = 'left', width = 200, portal = false, open: openProp, onOpenChange, className, ...rest }: PopoverMenuProps) {
   const [inner, setInner] = useState(false);
   const open = openProp ?? inner;
   const setOpen = (v: boolean) => { if (openProp === undefined) setInner(v); onOpenChange?.(v); };
   const root = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  useEdgeFit(menu, open);
-  useInertBackground(open, root);
+  useEdgeFit(menu, open, portal ? root : undefined);
+  useInertBackground(open, root, menu);
   const menuId = useUid('wiz-menu');
   const list = normalizeMenuItems(items);
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); };
+    const onDoc = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node) && !menu.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,16 +136,18 @@ export function PopoverMenu({ trigger, items, onSelect, multiple = false, align 
     else if (e.key === 'End') move(list.length - 1);
   };
 
+  const panel = (
+    <div ref={menu} id={menuId} role="menu" aria-multiselectable={multiple || undefined} className={cx('wiz-menu', align === 'right' && 'is-right')} style={{ minWidth: width, position: portal ? 'fixed' : undefined }}>
+      {list.map((it, i) => it.divider
+        ? <span key={`d${i}`} role="separator" className="wiz-menu__divider" />
+        : <MenuItem key={it.value ?? String(it.label ?? i)} item={it} multiple={multiple} onClick={() => choose(it)} />)}
+    </div>
+  );
+
   return (
     <span ref={root} className={cx('wiz-popover-menu', className)} onKeyDown={onKey} {...rest}>
       <span className="wiz-popover-menu__trigger" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(!open)}>{trigger}</span>
-      {open && (
-        <div ref={menu} id={menuId} role="menu" aria-multiselectable={multiple || undefined} className={cx('wiz-menu', align === 'right' && 'is-right')} style={{ minWidth: width }}>
-          {list.map((it, i) => it.divider
-            ? <span key={`d${i}`} role="separator" className="wiz-menu__divider" />
-            : <MenuItem key={it.value ?? String(it.label ?? i)} item={it} multiple={multiple} onClick={() => choose(it)} />)}
-        </div>
-      )}
+      {open && (portal ? createPortal(panel, document.body) : panel)}
     </span>
   );
 }

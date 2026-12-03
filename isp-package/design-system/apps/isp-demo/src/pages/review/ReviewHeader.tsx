@@ -76,12 +76,12 @@ export function ReviewHeader({ e, step, lock, comment }: { e: EventRec; step: Re
         )}
         <span className="rv-lock" ref={root}>
           {/* 未就绪时不用原生 disabled，保持可聚焦，点击或回车弹出原因气泡 */}
-          <Button variant="primary" status={lock.locked ? 'disable' : 'default'} className={notReady ? 'is-disabled rv-lock__btn' : undefined}
-            aria-disabled={notReady || undefined} title={lock.locked ? 'Locked' : lock.why || undefined} onClick={click}>Lock + Approve</Button>
+          <Button variant="primary" leftIcon="ri-lock-line" status={lock.locked ? 'disable' : 'default'} className={notReady ? 'is-disabled rv-lock__btn' : undefined}
+            aria-disabled={notReady || undefined} title={lock.locked ? 'Locked' : lock.why || undefined} onClick={click}>Approve</Button>
           {pop === 'confirm' && (
-            <Popover variant="confirm" arrow="up" arrowOffset={254} title="Lock + Approve" className="rv-lock__pop"
-              footer={<><Button variant="link" onClick={() => setPop(null)}>Cancel</Button><Button variant="primary" autoFocus onClick={() => { setPop(null); lock.onConfirm(); }}>Lock + Approve</Button></>}>
-              <b>Lock + Approve</b><span>{lock.text}</span>
+            <Popover variant="confirm" arrow="up" arrowOffset={254} title="Approve and lock" className="rv-lock__pop"
+              footer={<><Button variant="link" onClick={() => setPop(null)}>Cancel</Button><Button variant="primary" leftIcon="ri-lock-line" autoFocus onClick={() => { setPop(null); lock.onConfirm(); }}>Approve</Button></>}>
+              <b>Approve and lock</b><span>{lock.text}</span>
             </Popover>
           )}
           {pop === 'why' && (
