@@ -6,6 +6,8 @@ import './PendingChanges.css';
 export interface PendingChangeItem {
   /** 行文字，如 Lines 3-5 */
   label: string;
+  /** 行图标，默认代码图标 */
+  icon?: string;
 }
 
 export interface PendingChangesProps extends Omit<AddOnProps, 'title' | 'count' | 'loading' | 'actions' | 'children' | 'maxBodyHeight'> {
@@ -36,7 +38,7 @@ export function PendingChanges({ items, count, maxBodyHeight = 140, onReject, on
     >
       {items.map((item, i) => (
         <button key={`${item.label}-${i}`} type="button" className="wiz-pending__item" onClick={() => onLocate?.(item, i)}>
-          <i className="ri-code-s-slash-line" aria-hidden="true" />
+          <i className={item.icon ?? 'ri-code-s-slash-line'} aria-hidden="true" />
           <span>{item.label}</span>
         </button>
       ))}

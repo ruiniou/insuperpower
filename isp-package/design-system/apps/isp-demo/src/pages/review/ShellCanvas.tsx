@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { Button, Dropdown, IconButton, OUTLINE_KIND_ICON, PanelHead, PopoverMenu, ZoomControl, type PopoverMenuItem } from '@wiz/react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Button, Dropdown, IconButton, PanelHead, PopoverMenu, ZoomControl, type PopoverMenuItem } from '@wiz/react';
 import { FMTS, FMT_RE, cellText, dispLabel, popName, hasDecimals, moveRows, reqOf, stepDec, typeLabel, type Issue, type PopKey, type SCol, type SFoot, type SRow, type ShellDoc } from './shellModel';
 import { ConditionPop, FootScopePop, PopulationPop } from './ShellDefPop';
-import type { ShellHist } from './shellStore';
+import type { ShellHist, ShellLocate } from './shellStore';
+import { wordDiff } from './wordDiff';
+import { deletedBlocks, isMarked, type DeletedBlock, type ShellOp } from './shellDiff';
 import { cmAttrs, type CmMarks } from './CommentMode';
 import type { TocOutput } from './tocMock';
 
@@ -26,6 +28,10 @@ export interface Ed {
 }
 
 const stop = (e: MouseEvent) => e.stopPropagation();
+/** 改字：按词标记，旧词删除线在前，新词蓝字下划线 */
+export const DiffText = ({ before, after }: { before: string; after: string }) => <>{wordDiff(before, after).map((s, i) => (
+  s.type === 'del' ? <del key={i} className="rv-diff-del">{s.text}</del> : s.type === 'ins' ? <ins key={i} className="rv-diff-ins">{s.text}</ins> : <Fragment key={i}>{s.text}</Fragment>
+))}</>;
 const ZOOM = ['90%', '100%', '115%'];
 
 /** 原位编辑框：样式对齐 Input small（默认、Hover、Focus、Error），圆角 4。
@@ -78,14 +84,14 @@ interface Props {
   /** Comment 模式：工具条整体禁用，对象带锚点属性与序号 */
   commenting?: boolean;
   cm?: CmMarks;
+  locate?: ShellLocate | null;
 }
 
 /** Shell 画布：页头（编号、确认状态、Confirm Scope）+ 编辑工具条（含缩放）+ 纸面 */
-export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConfirm, commenting = false, cm }: Props) {
+export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConfirm, commenting = false, cm, locate }: Props) {
   const { doc, h, out, readOnly, sel, editing } = ed;
   const { rows, cols, foots } = doc;
   const listing = doc.kind === 'listing';
-  const nIssue = ed.issues.length;
   const issueNodes = new Set(ed.issues.map((i) => i.node));
   const selRow = rows.find((r) => r.id === sel) ?? null;
   const canEdit = !readOnly;
@@ -100,6 +106,41 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     setDefOpen(null);
   };
   const openDef = (id: string | null, sel?: string) => { if (id && sel) ed.select(sel); setDefOpen(id); };
+
+  // ---- AI 改动标记 ----
+  const pend = h.pending;
+  const ops: ShellOp[] = pend ? pend.patch.ops.filter((o) => isMarked(doc, o)) : [];
+  const textOp = (target: 'title' | 'row' | 'foot', id: string) => ops.find((o): o is Extract<ShellOp, { op: 'text' }> => o.op === 'text' && o.target === target && o.id === id);
+  const popOp = ops.find((o): o is Extract<ShellOp, { op: 'def' }> => o.op === 'def');
+  const blocks = pend ? deletedBlocks(doc, pend.base, pend.patch.ops) : [];
+  const [openDel, setOpenDel] = useState<string[]>([]);
+  useEffect(() => {
+    if (!locate) return;
+    if (locate.anchor.startsWith('del-')) setOpenDel((cur) => [...cur, locate.anchor.slice(4)]);
+    const el = document.getElementById(locate.anchor);
+    el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el?.classList.add('is-located');
+    const t = window.setTimeout(() => el?.classList.remove('is-located'), 1600);
+    return () => { window.clearTimeout(t); el?.classList.remove('is-located'); };
+  }, [locate?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deleted = (b: DeletedBlock) => {
+    const key = b.rows[0].id, open = openDel.includes(key);
+    return (
+      <div key={'del-' + key} id={'del-' + key} className="rv-diff-fold">
+        <button type="button" className="rv-diff-fold__head" aria-expanded={open} onClick={() => setOpenDel((c) => (open ? c.filter((x) => x !== key) : [...c, key]))}>
+          <i className="ri-close-line" aria-hidden="true" /><span>Deleted content</span>
+          <span className="rv-diff-fold__n">{b.rows.length} {b.rows.length > 1 ? 'rows' : 'row'}</span>
+          <i className={open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} aria-hidden="true" />
+        </button>
+        {open && b.rows.map((r) => (
+          <div key={r.id} className="rv-paper__row is-deleted">
+            {!listing && <span className="rv-paper__lb" style={{ paddingLeft: r.kind === 'group' ? 0 : 'var(--rv-indent)' }}><del>{dispLabel(r)}</del></span>}
+            {cols.map((c) => <span key={c.id} className="rv-paper__ce"><del>{cellText(r, c, pend!.base.rows)}</del></span>)}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   // ---- 确认状态 ----
   const { rev, valid } = h.conf;
@@ -136,8 +177,6 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
       {/* 结果表达：选中分类变量块时可用（n (%) / n / %） */}
       <Dropdown size="small" width={120} label={fmt ?? FMTS[0]} disabled={!fmt || tbOff} aria-label="Result format"
         items={FMTS.map((m) => ({ label: m, selected: m === fmt, onClick: () => selRow && ed.commit({ ...doc, rows: rows.map((x) => (x.id === selRow.id ? { ...x, label: x.label.replace(FMT_RE, ', ' + m) } : x)) }, selRow.id) }))} />
-      <ZoomControl className="rv-sh__zoom" disabled={commenting} value={String(zoom)} onChange={(v) => setZoom(Number(v) as 0 | 1 | 2)}
-        options={ZOOM.map((label, i) => ({ label, value: String(i) }))} />
     </div>
   );
 
@@ -257,23 +296,28 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
   });
   return (
     <section className="rv-sh" id="shell-main" aria-label="Shell">
-      <PanelHead leading={leading} icon={OUTLINE_KIND_ICON[typeLabel(out.no, out.type) === 'Listing' ? 'listing' : 'table']} title={`${typeLabel(out.no, out.type)} ${out.no}`} meta={confText || undefined} toolbar={toolbar}
-        actions={canEdit && !valid ? <>
-          <Button variant={nIssue > 0 ? 'secondary' : 'primary'} leftIcon="ri-check-line" onClick={onConfirm}>Confirm Scope</Button>
-        </> : undefined} />
+      <PanelHead leading={leading} meta={confText || undefined} toolbar={toolbar}
+        actions={<>
+          <ZoomControl size="medium" disabled={commenting} value={String(zoom)} onChange={(v) => setZoom(Number(v) as 0 | 1 | 2)}
+        options={ZOOM.map((label, i) => ({ label, value: String(i) }))} />
+          {canEdit && !valid && ops.length === 0 && (
+            <Button variant="secondary" leftIcon="ri-check-line" onClick={onConfirm}>Confirm Scope</Button>
+          )}
+        </>} />
       <div className="rv-sh__desk" onClick={() => ed.select(null)}>
         <div ref={paperRef} className={'rv-paper is-z' + zoom + (listing ? ' is-listing' : '')} onClick={stop}>
           {frame && <div className="rv-paper__frame" aria-hidden="true" style={frame} />}
           {cmFrames.map((f) => { const m = cm?.('column', f.id); return <div key={f.id} className={'rv-cm-col' + (f.id === hoverCol ? ' is-hover' : '')} aria-hidden="true" data-cm-n={m?.n} data-cm-on={m?.on || undefined} style={f.box} />; })}
           {/* 标题：类型与编号由 TOC 维护，只读；题名可改；人群独立维护，为空时连同括号省略 */}
-          <div className={'rv-paper__tt rv-nd' + (titleSel ? ' is-sel' : '') + (issueNodes.has('title') ? ' is-issue' : '')} {...cmAttrs(cm, 'title', 'title', 'Title')}
+          <div id="shell-title" className={'rv-paper__tt rv-nd' + (titleSel ? ' is-sel' : '') + (issueNodes.has('title') ? ' is-issue' : '')} {...cmAttrs(cm, 'title', 'title', 'Title')}
             onClick={() => { if (titleSel && canEdit && editing !== 'title') ed.startEdit('title'); else ed.select('title', ['P180']); }}>
             <div title="Type and number are managed in the TOC">{typeLabel(out.no, out.type)} {out.no}</div>
             {editing === 'title'
               ? <div className="rv-paper__tedit"><Fld ed={ed} value={doc.title} label="Output title" required="Enter a title" onChange={(v) => ed.live({ ...doc, title: v })} />{doc.pop && <span>({popName(doc.pop)})</span>}</div>
-              : <div>{doc.title}{(doc.pop || titleSel || defOpen === 'pop') && <>{' '}
+              : <div>{textOp('title', 'title') ? <DiffText {...textOp('title', 'title')!} /> : doc.title}{(doc.pop || titleSel || defOpen === 'pop') && <>{' '}
+                  {popOp && popOp.before && <><del className="rv-diff-del">({popName(popOp.before)})</del>{' '}</>}<span className={popOp ? 'rv-diff-ins' : undefined}>
                   <PopulationPop pop={doc.pop} outNo={out.no} results={resultRows} canEdit={canEdit} open={defOpen === 'pop'}
-                    onOpenChange={(o) => openDef(o ? 'pop' : null, 'title')} onApply={applyPop} />
+                    onOpenChange={(o) => openDef(o ? 'pop' : null, 'title')} onApply={applyPop} /></span>
                 </>}</div>}
           </div>
 
@@ -292,12 +336,17 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             })}
           </div>
 
+          {blocks.filter((b) => b.afterId === null).map(deleted)}
           {rows.map((r) => {
+            const added = ops.some((o) => o.op === 'addRow' && o.row.id === r.id);
+            const fmtOp = ops.find((o): o is Extract<ShellOp, { op: 'format' }> => o.op === 'format' && o.id === r.id);
+            const labelOp = textOp('row', r.id);
             const on = sel === r.id, labelEd = editing === r.id;
-            const cls = ['rv-paper__row', r.kind === 'group' && 'is-group', r.bold && 'is-b', r.align && r.align !== 'center' && 'is-al-' + r.align[0], on && 'is-sel', issueNodes.has(r.id) && 'is-issue'].filter(Boolean).join(' ');
+            const cls = ['rv-paper__row', r.kind === 'group' && 'is-group', r.bold && 'is-b', r.align && r.align !== 'center' && 'is-al-' + r.align[0], on && 'is-sel', added && 'is-added', issueNodes.has(r.id) && 'is-issue'].filter(Boolean).join(' ');
             const sup = supOf(r.id);
             return (
-              <div key={r.id} id={'row-' + r.id} className={cls} {...cmAttrs(cm, 'row', r.id, rowLabel(r))} onClick={() => pickRow(r)}>
+              <Fragment key={r.id}>
+              <div id={'row-' + r.id} className={cls} {...cmAttrs(cm, 'row', r.id, rowLabel(r))} onClick={() => pickRow(r)}>
                 {canEdit && !(editing === r.id || editing?.startsWith(`cell:${r.id}:`)) && <Handle axis="row" label={'Row actions for ' + (r.label || 'record')} items={rowMenu(r)} on={on} onOpen={() => ed.select(r.id)} />}
                 {!listing && (
                   <span className="rv-paper__lb" style={{ paddingLeft: `calc(${r.kind === 'group' ? 0 : 1} * var(--rv-indent) + ${r.indent ?? 0} * var(--rv-indent))` }}
@@ -306,19 +355,21 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
                       : r.kind === 'group'
                         ? <>{r.label}{(r.condition || defOpen === r.id) && ' '}<ConditionPop cond={r.condition ?? ''} sapCond={reqOf(r.req)?.cond} rowLabel={r.label} outNo={out.no} canEdit={canEdit}
                             subRows={rows.filter((x) => x.of === r.id).length} open={defOpen === r.id} onOpenChange={(o) => openDef(o ? r.id : null, r.id)} onApply={(c) => applyCond(r, c)} />{sup && <sup>{sup}</sup>}</>
-                        : <>{dispLabel(r)}{sup && <sup>{sup}</sup>}</>}
+                        : <>{labelOp ? <DiffText before={labelOp.before} after={dispLabel(r)} /> : dispLabel(r)}{sup && <sup>{sup}</sup>}</>}
                   </span>
                 )}
                 {cols.map((c) => {
                   if (r.kind === 'group') return <span key={c.id} className="rv-paper__ce" />;
                   const cid = `cell:${r.id}:${c.id}`, cellEd = editing === cid, t = cellText(r, c, rows);
                   return (
-                    <span key={c.id} className="rv-paper__ce" onClick={(e) => { if (on && canEdit && !cellEd) { stop(e); ed.startEdit(cid); } }}>
+                    <span key={c.id} className={'rv-paper__ce' + (fmtOp ? ' is-reformatted' : '')} title={fmtOp ? `Decimals ${fmtOp.before} → ${fmtOp.after}` : undefined} onClick={(e) => { if (on && canEdit && !cellEd) { stop(e); ed.startEdit(cid); } }}>
                       {cellEd ? <Fld ed={ed} value={t} label={`Value of ${dispLabel(r) || 'record'}, ${c.label}`} onChange={(v) => setCell(r, c, v)} /> : t || ' '}
                     </span>
                   );
                 })}
               </div>
+              {blocks.filter((b) => b.afterId === r.id).map(deleted)}
+              </Fragment>
             );
           })}
 
@@ -330,7 +381,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
                   {canEdit && !fe && <Handle axis="row" label="Footnote actions" items={footMenu(f)} on={on} onOpen={() => ed.select(nid)} />}
                   {canEdit && <FootScopePop scope={scopeOptions.some((o) => o.value === f.scope) ? f.scope : 'all'} options={scopeOptions} outNo={out.no} open={defOpen === nid}
                     onOpenChange={(o) => openDef(o ? nid : null, nid)} onApply={(v) => { ed.commit({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, scope: v } : x)) }, nid); setDefOpen(null); }} />}
-                  {fe ? <Fld ed={ed} value={f.text} label="Footnote" required="Enter footnote text, or delete the footnote" onChange={(v) => ed.live({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, text: v } : x)) })} /> : <>{mk > 0 && mk + ') '}{f.text}</>}
+                  {fe ? <Fld ed={ed} value={f.text} label="Footnote" required="Enter footnote text, or delete the footnote" onChange={(v) => ed.live({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, text: v } : x)) })} /> : <>{mk > 0 && mk + ') '}{textOp('foot', f.id) ? <DiffText {...textOp('foot', f.id)!} /> : f.text}</>}
                 </div>
               );
             })}

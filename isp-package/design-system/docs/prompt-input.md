@@ -79,6 +79,7 @@
 ### Pending Changes
 - 标题「N Pending Changes」；头部右侧 Reject（Secondary Small）、Accept（Primary Small），点击不触发展开。
 - 列表项为代码范围（如 Lines 3-5），点击触发 `onLocate` 定位到代码。
+- 列表项可传 `icon`（Remix 类名），不传为代码图标；Shell 场景用 `ri-table-line`。
 
 ### Metadata Changes
 - 标题「N Metadata Changes」；传入 `onClose` 时头部右侧显示关闭按钮。

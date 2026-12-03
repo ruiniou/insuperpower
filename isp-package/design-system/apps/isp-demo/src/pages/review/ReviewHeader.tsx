@@ -39,9 +39,9 @@ function crumbsOf(e: EventRec): BreadcrumbItem[] {
   return full.slice(-3); // 最多三层，保留最靠近当前位置的层级
 }
 
-/** 页头：面包屑 | 居中的步骤导航 | Lock + Approve */
+/** 页头：面包屑 | 居中的步骤导航（TOC → Shell，同一 Workflow 内的两个复核点） | Lock + Approve */
 /** comment：Comment 模式开关（本轮只在 Shell 步提供），位于 Lock + Approve 左侧（D-1） */
-export function ReviewHeader({ e, step, lock, comment }: { e: EventRec; step: ReviewStep; lock: LockSpec; comment?: { on: boolean; toggle: () => void } }) {
+export function ReviewHeader({ e, step, lock, comment, copilotDot }: { copilotDot?: boolean; e: EventRec; step: ReviewStep; lock: LockSpec; comment?: { on: boolean; toggle: () => void } }) {
   const [pop, setPop] = useState<null | 'confirm' | 'why'>(null);
   const root = useRef<HTMLSpanElement>(null);
   const st = e.flow.st;
@@ -58,17 +58,16 @@ export function ReviewHeader({ e, step, lock, comment }: { e: EventRec; step: Re
   const steps = [
     { value: 'toc', label: 'TOC', icon: 'ri-list-check-2', locked: st.toc === 'locked' },
     { value: 'shell', label: 'Shell', icon: 'ri-table-line', locked: st.shell === 'locked' },
-    { value: 'code', label: 'Code', icon: 'ri-code-s-slash-line', locked: st.prodCode === 'locked' && st.qcCode === 'locked' },
   ];
   const notReady = !!lock.why && !lock.locked;
   const click = () => { if (lock.locked) return; setPop(lock.why ? 'why' : 'confirm'); };
   return (
-    <header className="rv-hdr">
+    <header className="rv-hdr" data-nav-collapsed={nav?.collapsed || undefined}>
       <div className="rv-hdr__lead">
         {nav?.collapsed && <SideBarToggle collapsed onClick={nav.expand} />}
         <Breadcrumb size="sm" className="rv-hdr__crumb" aria-label="Breadcrumb" items={crumbs} />
       </div>
-      <StepNav className="rv-hdr__steps" aria-label="Review steps" items={steps} value={step} onChange={(v) => go(hrefReview(e.id, v, v === 'code' ? 'prodCode' : undefined))} />
+      <StepNav className="rv-hdr__steps" aria-label="Review steps" items={steps} value={step} onChange={(v) => go(hrefReview(e.id, v))} />
       <div className="rv-hdr__acts">
         {comment && step === 'shell' && (
           <IconButton size="compact" icon="ri-chat-3-line" aria-label="Comment" title="Comment" aria-pressed={comment.on}
@@ -91,7 +90,7 @@ export function ReviewHeader({ e, step, lock, comment }: { e: EventRec; step: Re
             </Popover>
           )}
         </span>
-        {nav && !nav.copilotOpen && <><span className="rv-hdr__sep" aria-hidden="true" /><IconButton size="compact" className="app-copilot-btn" icon="wiz-logo-icon" aria-label="Open Copilot" title="Copilot" onClick={nav.openCopilot} /></>}
+        {nav && !nav.copilotOpen && <><span className="rv-hdr__sep" aria-hidden="true" /><IconButton size="compact" className={'app-copilot-btn' + (copilotDot ? ' has-dot' : '')} icon="wiz-logo-icon" aria-label={copilotDot ? 'Open Copilot, changes pending' : 'Open Copilot'} title="Copilot" onClick={nav.openCopilot} /></>}
       </div>
     </header>
   );

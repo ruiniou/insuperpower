@@ -87,7 +87,7 @@
 | OnStatusButton | 用在深色或彩色状态条上的半透明按钮 | 稳定 |
 | ButtonGroup | 按钮组 | 稳定 |
 | SegmentedControl | 分段切换，高 32 px；text（图标加文字，Body 2，13 px）、boxed（仅图标） | 无 Wiz 稿 |
-| ZoomControl | 缩放复合控件：带边框的 [−] [当前比例] [+]，比例点开选档位（PopoverMenu），到两端时对应按钮禁用；高 24，用于编辑器工具条（移植自 Atlas ZoomControl） | 无 Wiz 稿 |
+| ZoomControl | 缩放复合控件：带边框的 [−] [当前比例] [+]，比例点开选档位（PopoverMenu），到两端时对应按钮禁用；默认 small 高 24，用于编辑工具条；medium 高 32，用于面板顶栏，与 CTA 等高（移植自 Atlas ZoomControl） | 无 Wiz 稿 |
 
 ## 导航与布局
 

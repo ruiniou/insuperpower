@@ -9,3 +9,7 @@
 .wiz-zoom__step:focus-visible, .wiz-zoom__level:focus-visible { outline: 2px solid var(--wiz-brand-blue-70); outline-offset: -2px; }
 .wiz-zoom.is-disabled .wiz-zoom__level { color: var(--wiz-grey-60); cursor: not-allowed; }
 .wiz-zoom__menu { display: inline-flex; }
+
+.wiz-zoom--medium { height: var(--wiz-spacing-2xl); gap: var(--wiz-spacing-xs); border-radius: var(--wiz-radius-sm); }
+.wiz-zoom--medium .wiz-zoom__step, .wiz-zoom--medium .wiz-zoom__level { height: calc(var(--wiz-spacing-2xl) - var(--wiz-spacing-xs)); }
+.wiz-zoom--medium .wiz-zoom__step { width: calc(var(--wiz-spacing-2xl) - var(--wiz-spacing-xs)); }

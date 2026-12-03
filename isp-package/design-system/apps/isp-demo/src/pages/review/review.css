@@ -1,6 +1,7 @@
 /* Review 工作台页面样式：只用 --wiz-* 变量，不写色值 */
 .app--review .app-main { box-shadow: var(--wiz-shadow-button); }
-.rv-hdr { border-bottom: 1px solid var(--wiz-color-border-subtle); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--wiz-spacing-xl); box-sizing: border-box; height: 48px; padding: 0 var(--wiz-spacing-lg); flex: none; }
+.rv-hdr { border-bottom: 1px solid var(--wiz-color-border-subtle); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--wiz-spacing-xl); box-sizing: border-box; height: 48px; padding: 0 var(--wiz-spacing-sm) 0 var(--wiz-spacing-lg); flex: none; }
+.rv-hdr[data-nav-collapsed] { padding-inline-start: var(--wiz-spacing-sm); }
 .rv-hdr__lead { display: flex; align-items: center; gap: var(--wiz-spacing-sm); min-width: 0; }
 .rv-hdr__crumb { min-width: 0; }
 .rv-hdr__sep { width: 1px; height: 16px; background: var(--wiz-grey-50); }
@@ -89,7 +90,6 @@
 .rv-sh-mid { flex: 1 1 0; min-width: 440px; display: flex; min-height: 0; }
 .rv-sh { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 /* 带边框的控件按边框对齐：抵消工具条为图标做的 4px 外悬 */
-.rv-sh__zoom { margin-left: auto; margin-right: var(--wiz-spacing-xs); }
 /* 工具条图标按钮（24 宽、图标 16）左右各悬挂 4px，图标与上方标题同一左缘 */
 .rv-sh__tb { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--wiz-spacing-xs); margin: 0 calc(-1 * var(--wiz-spacing-xs)); }
 .rv-sh__tb .is-on { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
@@ -160,9 +160,13 @@
 /* 面板内容统一 16px 左基线：KeyValueRow 自带 16px 内边距，容器不再叠加；其他内容自行留 16px */
 /* 间距梯度：面板头 → 内容 8px；分区收尾 16px */
 .rv-sb__body { flex: 1; min-height: 0; overflow: auto; padding: var(--wiz-spacing-sm) 0 var(--wiz-spacing-lg); }
+/* 页签正文的首尾行自带内边距，再留 4px 与文字行高共同形成视觉留白。 */
+.rv-sb__tabs + .rv-sb__body { padding-block: var(--wiz-spacing-xs); }
 /* 键值行：多行值用 relaxed 行高，行间留白加大，靠留白分组 */
 .rv-sb__body .wiz-kv.is-wrap { padding-top: var(--wiz-spacing-sm); padding-bottom: var(--wiz-spacing-sm); line-height: var(--wiz-font-line-height-relaxed); }
 .rv-sb__body .wiz-empty { margin: var(--wiz-spacing-xl) auto; }
+.rv-review-empty .wiz-empty__title { display: flex; flex-direction: column; align-items: center; gap: var(--wiz-spacing-md); }
+.rv-review-empty__icon { display: grid; place-items: center; width: var(--wiz-spacing-2xl); height: var(--wiz-spacing-2xl); border-radius: var(--wiz-radius-md); background: var(--wiz-color-surface-sunken); color: var(--wiz-color-text-secondary); font-weight: normal; }
 .rv-sb__list { margin: 0; padding: 0 var(--wiz-spacing-lg); list-style: none; display: flex; flex-direction: column; gap: var(--wiz-spacing-xs); }
 /* 悬停底色向外悬挂，静止态内容与页签文字同一左缘 */
 .rv-sb__iss { display: flex; flex-direction: column; gap: var(--wiz-spacing-xs); line-height: var(--wiz-font-line-height-relaxed); width: calc(100% + 2 * var(--wiz-spacing-sm)); margin: 0 calc(-1 * var(--wiz-spacing-sm)); padding: var(--wiz-spacing-sm); border: 0; border-radius: var(--wiz-radius-sm); background: transparent; color: var(--wiz-grey-90); text-align: left; cursor: pointer; }
@@ -199,9 +203,11 @@
 .rv-quote__text mark { border-radius: var(--wiz-radius-xs); background: var(--wiz-brand-blue-20); color: inherit; }
 .rv-quote__cap { display: flex; align-items: center; gap: var(--wiz-spacing-sm); margin-top: var(--wiz-spacing-xs); padding-left: calc(var(--wiz-spacing-md) + 2px); color: var(--wiz-grey-80); }
 
-/* 面板头里的纯图标按钮（28 宽、图标 16）向外悬挂 6px，图标与面板内容同一边缘 */
-.rv-hang-start { margin-left: calc(-1 * var(--wiz-spacing-xs-sm)); }
-.rv-hang-end { margin-right: calc(-1 * var(--wiz-spacing-xs-sm)); }
+/* 小按钮内侧有 4px 留白，将图形对齐到面板内容的起始或结束边缘。 */
+.rv-hang-start, .rv-hang-end { --rv-icon-overhang: var(--wiz-spacing-xs-sm); }
+.wiz-icon-button--small:is(.rv-hang-start, .rv-hang-end) { --rv-icon-overhang: var(--wiz-spacing-xs); }
+.rv-hang-start { margin-inline-start: calc(-1 * var(--rv-icon-overhang)); }
+.rv-hang-end { margin-inline-end: calc(-1 * var(--rv-icon-overhang)); }
 
 /* 改变科学含义的局部修改层（人群、行的适用条件）：由纸面上的对象触发，不占右侧面板 */
 .rv-def { position: relative; display: inline; }
@@ -265,3 +271,13 @@
 .rv-cmbar__count { display: inline-flex; align-items: center; gap: var(--wiz-spacing-sm); font-weight: var(--wiz-font-weight-medium); }
 .rv-cmbar__acts { display: inline-flex; align-items: center; gap: var(--wiz-spacing-xs); }
 .rv-cmbar__sep { width: 1px; height: 16px; margin: 0 var(--wiz-spacing-xs); background: var(--wiz-grey-40); }
+
+/* AI 修改的 Diff（handoff 22）：新增浅红底深红字，删除灰色删除线；不用 Danger 的亮红 */
+.rv-diff-ins { text-decoration: none; color: var(--wiz-red-80); background: var(--wiz-red-10); border-radius: var(--wiz-radius-xs); }
+.rv-diff-del { color: var(--wiz-color-text-muted); text-decoration: line-through; }
+.rv-paper__row.is-added { background: var(--wiz-red-10); color: var(--wiz-red-80); }
+.rv-paper__ce.is-reformatted { background: var(--wiz-red-10); color: var(--wiz-red-80); }
+.rv-diff-fold__head { display: flex; align-items: center; gap: var(--wiz-spacing-xs); width: 100%; min-height: 22px; margin: 2px 0; padding: 2px 6px; border: 0; border-radius: var(--wiz-radius-xs); background: var(--wiz-grey-20); color: var(--wiz-color-text-muted); font: inherit; font-family: var(--wiz-font-family-ui); cursor: pointer; }
+.rv-diff-fold__n { margin-left: auto; }
+.rv-paper__row.is-deleted, .rv-paper__row.is-deleted:hover { background: transparent; color: var(--wiz-color-text-muted); cursor: default; }
+.rv-paper .is-located { outline: 2px solid var(--wiz-brand-blue-60); outline-offset: 1px; }

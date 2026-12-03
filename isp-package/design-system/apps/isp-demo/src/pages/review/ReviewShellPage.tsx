@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EmptyState, IconButton, OUTLINE_KIND_ICON, OutlineRow, PanelHead, Pane, Splitter, outlineMark } from '@wiz/react';
+import { EmptyState, IconButton, OutlineRow, PanelHead, Pane, Splitter, outlineMark } from '@wiz/react';
 import { rvCommit } from '../../store/actions';
 import { S } from '../../store/selectors';
 import { useDb } from '../../store/store';
@@ -11,7 +11,7 @@ import { SapReader } from './SapReader';
 import { ShellBasisPanel } from './ShellBasisPanel';
 import { ShellCanvas, type Ed } from './ShellCanvas';
 import { issuesOf, outputOf, titleLine, typeLabel, type ShellDoc } from './shellModel';
-import { cancelLive, commit, confirmScope, endLive, hist, live, outputDef, patchShell, redo, shellUi, undo, unconfirmed } from './shellStore';
+import { cancelLive, commit, confirmScope, endLive, hist, live, outputDef, patchShell, redo, shellUi, undo, unconfirmed, pendingItems } from './shellStore';
 import { CHAPTERS, OUTPUTS, SAP_FILE, SECTION } from './tocMock';
 import './review.css';
 
@@ -66,7 +66,8 @@ export function ReviewShellPage({ eid }: { eid: string }) {
 
   /** Lock 条件：每张有 Shell 稿的输出都已 Confirm 且确认未过期；Review points 不阻塞 */
   const todo = unconfirmed(eid).map((id) => outputOf(id)!.no);
-  const why = locked ? '' : st === 'stale' ? 'This step needs an update first. Use Update on the Overview.'
+  const reviewing = OUTPUTS.some((o) => pendingItems(ui.docs[o.id]).length > 0);
+  const why = locked ? '' : reviewing ? 'Accept or reject the pending changes first.' : st === 'stale' ? 'This step needs an update first. Use Update on the Overview.'
     : todo.length ? `Confirm the scope of ${todo.join(' and ')} first.` : '';
   const lock: LockSpec = { why, locked, text: 'Locks the Shell and makes it read-only.', onConfirm: () => rvCommit(e, 'shell') };
 
@@ -90,7 +91,15 @@ export function ReviewShellPage({ eid }: { eid: string }) {
     return next === v ? cur : { ...cur, [which]: next };
   });
 
-  const openOutline = !outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="medium" className="rv-hang-start" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchShell(eid, { outlineOpen: true }); }} /> : undefined;
+  const outlineToggle = (
+    <IconButton icon="ri-file-3-line" size="small" className="rv-hang-start"
+      aria-label={outlineOpen ? 'Close Outline' : 'Open Outline'}
+      aria-expanded={outlineOpen} aria-controls="shell-outline"
+      onClick={() => {
+        if (!outlineOpen) nav?.closeCopilot();
+        patchShell(eid, { outlineOpen: !outlineOpen });
+      }} />
+  );
   const def = outputDef(eid, out.id);
 
   // ---- Comment 模式：进入时结束编辑、清掉选中，右侧回到页签视图 ----
@@ -112,11 +121,11 @@ export function ReviewShellPage({ eid }: { eid: string }) {
 
   return (
     <>
-      <ReviewHeader e={e} step="shell" lock={lock} comment={{ on: cm.on, toggle: cm.toggle }} />
+      <ReviewHeader e={e} step="shell" lock={lock} comment={{ on: cm.on, toggle: cm.toggle }} copilotDot={reviewing} />
       <div className={'rv-work' + (cm.on ? ' rv-cm' : '')} ref={work}>
         <Pane open={outlineOpen} width={w.outline} dragging={dragging}>
-          <aside className="rv-ol" aria-label="Outline">
-            <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="medium" className="rv-hang-end" aria-label="Close Outline" title="Close Outline" onClick={() => patchShell(eid, { outlineOpen: false })} />} />
+          <aside id="shell-outline" className="rv-ol" aria-label="Outline">
+            <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="small" className="rv-hang-end" aria-label="Close Outline" title="Close Outline" onClick={() => patchShell(eid, { outlineOpen: false })} />} />
             <div className="rv-ol__body is-flat">
               {items.map((x) => (
                 <OutlineRow key={x.key} className="rv-ol__flat" kind={kindOf(x.no)} no={x.no} title={x.title} active={x.id === out.id} disabled={!x.id}
@@ -129,12 +138,12 @@ export function ReviewShellPage({ eid }: { eid: string }) {
         {outlineOpen && <Splitter size={0} value={w.outline} min={180} max={320} aria-label="Resize Outline" onResize={(d) => resize('outline', d)} onResizeStart={() => setDragging(true)} onResizeEnd={() => setDragging(false)} />}
         <div className="rv-sh-mid" ref={mid}>
           {ed
-            ? <ShellCanvas ed={ed} zoom={ui.zoom} setZoom={(z) => patchShell(eid, { zoom: z })} leading={openOutline}
+            ? <ShellCanvas ed={ed} zoom={ui.zoom} setZoom={(z) => patchShell(eid, { zoom: z })} leading={outlineToggle}
                 onUndo={() => { undo(eid, out.id); pruneSel(); }} onRedo={() => { redo(eid, out.id); pruneSel(); }}
-                onConfirm={() => { endEdit(); confirmScope(eid, out.id); }} commenting={cm.on} cm={cm.marks} />
+                onConfirm={() => { endEdit(); confirmScope(eid, out.id); }} commenting={cm.on} cm={cm.marks} locate={ui.locate} />
             : <section className="rv-sh" aria-label="Shell">
-                <PanelHead leading={openOutline} icon={OUTLINE_KIND_ICON[kindOf(out.no)]} title={out.no} />
-                <div className="rv-pending"><EmptyState title="No Shell draft for this output" description="This demo includes Shell drafts for 14.1.3.1 and 16.2.3.1 only." /></div>
+                <PanelHead leading={outlineToggle} />
+                <div className="rv-pending"><EmptyState title="No Shell draft for this output" description="Select 14.1.3.1 or 16.2.3.1 in the Outline to review a draft." /></div>
               </section>}
           <CommentBar cm={cm} onSend={sendComments} />
         </div>

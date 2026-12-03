@@ -1,6 +1,7 @@
 /** Review Shell 步的状态：按 Event 暂存在内存里（与 TOC 步一致，刷新即丢），每个输出一份稿件与撤销栈 */
 import { onReviewReset } from '../../store/review';
 import { emit } from '../../store/store';
+import { applyOps, changeItems, revertOps, type ShellPatch } from './shellDiff';
 import { SHELL_DOCS, hasShell, outputOf, type PopKey, type ShellDoc } from './shellModel';
 
 export interface ShellHist {
@@ -13,7 +14,10 @@ export interface ShellHist {
   baseValid?: boolean;
   /** Confirm Content Scope：已确认的版本号；之后有修改即失效 */
   conf: { rev: number; valid: boolean };
+  /** AI 改动待处理：base 为应用前稿件，applied 为应用后稿件 */
+  pending?: { patch: ShellPatch; base: ShellDoc; applied: ShellDoc; conf: { rev: number; valid: boolean } } | null;
 }
+export type ShellLocate = { anchor: string; n: number };
 export type ShellTab = 'points' | 'spec';
 export interface ShellUi {
   sel: string;
@@ -23,6 +27,8 @@ export interface ShellUi {
   zoom: 0 | 1 | 2;
   tab: ShellTab;
   docs: Record<string, ShellHist>;
+  /** Pending Changes 里点了某一项：画布滚过去 */
+  locate?: ShellLocate | null;
 }
 
 const LIMIT = 30;
@@ -76,6 +82,33 @@ export function confirmScope(eid: string, id: string) {
   endLive(eid, id);
   h.conf = { rev: h.conf.rev + 1, valid: true }; emit();
 }
+
+/** 当前仍带标记的改动列表；空数组表示没有待处理 */
+export function pendingItems(h: ShellHist | null | undefined) {
+  return h?.pending ? changeItems(h.doc, h.pending.base, h.pending.patch.ops) : [];
+}
+/** AI patch 到达：立即应用；旧的待处理改动视为已接受 */
+export function applyPatch(eid: string, patch: ShellPatch) {
+  const h = hist(eid, patch.outputId); if (!h) return;
+  endLive(eid, patch.outputId);
+  const base = h.doc, conf = h.conf, doc = applyOps(base, patch.ops);
+  commit(eid, patch.outputId, doc);
+  if (!patch.ops.some((o) => o.op === 'def' || o.op === 'format')) h.conf = conf;
+  h.pending = { patch, base, applied: doc, conf }; emit();
+}
+export function acceptPatch(eid: string, id: string) {
+  const h = hist(eid, id); if (!h) return;
+  endLive(eid, id); h.pending = null; emit();
+}
+export function rejectPatch(eid: string, id: string) {
+  const h = hist(eid, id); if (!h?.pending) return;
+  endLive(eid, id);
+  const { base, applied, conf, patch } = h.pending, untouched = h.doc === applied;
+  commit(eid, id, untouched ? base : revertOps(h.doc, base, patch.ops));
+  if (untouched) h.conf = conf;
+  h.pending = null; emit();
+}
+export function locateChange(eid: string, anchor: string) { patchShell(eid, { locate: { anchor, n: (shellUi(eid).locate?.n ?? 0) + 1 } }); }
 
 /** 输出的标题主文案与分析人群：TOC 与 Shell 读同一份。Shell 稿已打开过则以稿件为准，否则取 TOC 的初始值 */
 export function outputDef(eid: string, id: string): { title: string; pop: PopKey } {

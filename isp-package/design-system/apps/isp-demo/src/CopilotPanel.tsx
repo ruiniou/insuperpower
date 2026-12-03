@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChatStream, IconButton, PromptInput, type ChatMessage } from '@wiz/react';
+import { ChatStream, IconButton, PendingChanges, PromptInput, type ChatMessage } from '@wiz/react';
 import { bindCommentSubmit, useCommentContext } from './copilotBus';
 import type { Route } from './router';
 import { S } from './store/selectors';
+import { useDb } from './store/store';
+import { mockPatch } from './pages/review/shellDiff';
+import { acceptPatch, applyPatch, hist, locateChange, patchShell, pendingItems, rejectPatch, shellUi } from './pages/review/shellStore';
 
 /** 当前页的上下文标签与占位对话（文案与 index.html 的 copCtx 一致；回复按 Markdown 书写） */
 function copilotContext(R: Route): { label: string; ask: string; answer: string } {
@@ -42,6 +45,17 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
   const [running, setRunning] = useState(false);
   const [stopping, setStopping] = useState(false);
   const timer = useRef<number>();
+  useDb();
+  /** Shell 步当前事件；只读或锁定时不下发改动 */
+  const eid = route.name === 'event' && route.sub === 'shell' ? route.eid : null;
+  const outId = eid ? shellUi(eid).sel : '';
+  const editable = !!eid && S.event(eid)?.flow.st.shell === 'review';
+  const changes = eid ? pendingItems(shellUi(eid).docs[outId]) : [];
+  const proposeChanges = () => {
+    const h = editable ? hist(eid!, outId) : null;
+    const patch = h && mockPatch(outId, h.doc);
+    if (patch) applyPatch(eid!, patch);
+  };
 
   const clearTimer = () => { window.clearTimeout(timer.current); timer.current = undefined; };
   const reset = (next: ChatMessage[]) => { clearTimer(); setMessages(next); setDraft(''); setRunning(false); setStopping(false); };
@@ -68,6 +82,7 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
         : { id, type: 'assistant-text', props: { children: reply ?? demoReply(ctx.label, text) } };
       setMessages((m) => [...withoutThinking(m), next]);
       setRunning(false);
+      if (next.type !== 'error') proposeChanges();
     }, REPLY_DELAY);
   };
 
@@ -101,18 +116,23 @@ export function CopilotPanel({ route, onClose }: { route: Route; onClose: () => 
     }, STOP_DELAY);
   };
 
+  const prompt = <PromptInput value={draft} onChange={setDraft} onSend={send} onStop={stop} running={running} stopping={stopping} runningText="Copilot is replying"
+    placeholder="Ask Copilot" comments={pending?.request.comments} onRemoveComments={pending?.remove} />;
+
   return (
     <aside className="app-cop" aria-label="Copilot">
       <header className="app-cop__head">
         <span className="app-cop__title"><i className="wiz-logo-icon" aria-hidden="true" />Copilot</span>
         <span className="app-cop__acts">
           {/* New chat 按钮暂不提供 */}
-          <IconButton size="medium" icon="ri-close-line" aria-label="Close Copilot" title="Close Copilot" onClick={onClose} />
+          <IconButton size="compact" icon="ri-close-line" aria-label="Close Copilot" title="Close Copilot" onClick={onClose} />
         </span>
       </header>
       <ChatStream className="app-cop__stream" messages={messages}
-        footer={<PromptInput value={draft} onChange={setDraft} onSend={send} onStop={stop} running={running} stopping={stopping} runningText="Copilot is replying"
-          placeholder="Ask Copilot" comments={pending?.request.comments} onRemoveComments={pending?.remove} />} />
+        footer={changes.length
+          ? <PendingChanges items={changes} input={prompt} onAccept={() => acceptPatch(eid!, outId)} onReject={() => rejectPatch(eid!, outId)}
+              onLocate={(_, i) => { patchShell(eid!, { sel: outId }); locateChange(eid!, changes[i].anchor); }} />
+          : prompt} />
     </aside>
   );
 }

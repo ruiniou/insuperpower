@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button, EmptyState, IconButton, Input, KeyValueRow, PanelHead, Splitter, Tabs } from '@wiz/react';
-import type { Ed } from './ShellCanvas';
+import { DiffText, type Ed } from './ShellCanvas';
+import { isMarked, type ShellOp } from './shellDiff';
 import { cmAttrs, type CmMarks } from './CommentMode';
 import { BASIS, SPEC, insertAt, issuesOf, makeGroup, nodeInfo, popName, type Issue, type PopKey, type SRow, type ShellDoc } from './shellModel';
 import { PARAS } from './tocMock';
@@ -62,6 +63,7 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
   const issues = ed?.issues ?? [];
   const canEdit = !!ed && !ed.readOnly;
   const spec = SPEC[out.id];
+  const popOp = ed?.h.pending?.patch.ops.find((o): o is Extract<ShellOp, { op: 'def' }> => o.op === 'def' && isMarked(ed.doc, o));
 
   // ---- 修复动作 ----
   /** 修复一条 Review point；处理完自动跳到下一条（按列表顺序），没有剩余时回到列表 */
@@ -152,9 +154,12 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
         </div>
         <div className="rv-sb__body">
           {tab === 'points' && (
-            !ed ? <EmptyState title="No Shell draft" description="This output has no Shell draft in this demo." />
-              : n === 0 ? <EmptyState title="No open review points" />
-                : <ul className="rv-sb__list">
+            !ed || n === 0 ? (
+              <EmptyState className="rv-review-empty" title={<>
+                <i className="rv-review-empty__icon ri-inbox-line" aria-hidden="true" />
+                No open review points.
+              </>} />
+            ) : <ul className="rv-sb__list">
                   {issues.map((i) => (
                     <li key={i.id}><button type="button" className="rv-sb__iss wiz-text-body-2" {...cmAttrs(cm, 'reviewPoint', i.id, 'Review point › ' + i.kind)} onClick={() => pickIssue(i)}>
                       <span className="rv-kind wiz-text-caption">{i.kind}</span><span>{i.text}</span>
@@ -164,7 +169,7 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
           )}
           {tab === 'spec' && <>
             <KeyValueRow label="Population" {...KV} {...cmAttrs(cm, 'specField', 'population', 'Output spec › Population')}>
-              <span>{popName(pop) || 'Not set'} <Refs ids={out.popSrc} onJump={onJump} /></span>
+              <span>{popOp ? <DiffText before={popName(popOp.before)} after={popName(pop)} /> : popName(pop) || 'Not set'} <Refs ids={out.popSrc} onJump={onJump} /></span>
               {doc?.popFrom !== undefined && doc.popFrom !== doc.pop && <span className="rv-sb__warn wiz-text-caption">Changed from {popName(doc.popFrom) || 'none'}. Results that use it need checking.</span>}
             </KeyValueRow>
             <KeyValueRow label="Inclusion & records returned" {...KV} {...cmAttrs(cm, 'specField', 'scope', 'Output spec › Inclusion & records returned')}><span>{out.scope} <Refs ids={out.scopeSrc} onJump={onJump} /></span></KeyValueRow>
