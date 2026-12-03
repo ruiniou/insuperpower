@@ -11,6 +11,13 @@ describe('Drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();
   });
+  it('actions 与标题同一行，位于关闭按钮之前', () => {
+    render(<Drawer title="A.pdf" actions={<button type="button">More</button>} onClose={() => {}} aria-label="Detail" />);
+    const head = screen.getByLabelText('Detail').querySelector('.wiz-drawer__head')!;
+    const buttons = head.querySelectorAll('button');
+    expect(buttons[0]).toHaveTextContent('More');
+    expect(buttons[1]).toHaveAccessibleName('Close');
+  });
   it('键盘拖宽并夹在 320–560', () => {
     const onWidthChange = vi.fn();
     render(<Drawer title="t" onWidthChange={onWidthChange} aria-label="d">x</Drawer>);

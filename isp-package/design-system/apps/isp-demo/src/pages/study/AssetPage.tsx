@@ -1,6 +1,5 @@
-import { assetVersionDependency } from '../../store/study';
 import { useMemo, useState } from 'react';
-import { Button, EmptyState, IconButton, Table, type TableColumn } from '@wiz/react';
+import { Button, EmptyState, IconButton, PopoverMenu, Table, type TableColumn } from '@wiz/react';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_GROUPS, TYPE, type AssetCategory } from '../../store/assets';
 import { canSeeAsset, canMaintainAsset } from '../../store/assetPermissions';
 import { S } from '../../store/selectors';
@@ -13,6 +12,7 @@ import { openDrawer, openModal, ui } from '../../store/ui';
 import { dTime } from '../../store/dates';
 import { CategoryContentHead, CategoryLayout, CategoryNav, PageToolbar, RowMenu, SearchBox } from './common';
 import { AssetVersionDrawer, AssetVersionLabel } from './VersionDrawer';
+import { assetVersionMenuItems, runAssetVersionAction } from './assetVersionActions';
 
 const ICON: Record<string, string> = { doc: 'ri-file-text-line', list: 'ri-list-check', shell: 'ri-table-line', code: 'ri-code-line' };
 
@@ -20,19 +20,6 @@ interface AssetRow {
   asset: Asset;
   version: Version;
   cat: AssetCategory;
-}
-
-/** 行菜单只放作用于该版本的操作（PM Demo）；升版在版本抽屉 Version history 或分类 Upload File */
-function versionActions({ asset, version }: AssetRow) {
-  if (version.archived) return [];
-  return ([
-    { label: 'Update File', value: 'replace' },
-    { label: 'Archive version', value: 'archive' },
-  ] as const).map(({ label, value }) => {
-    // Archive 被 Active Event 引用时仍可打开确认框，由确认框说明原因并只提供 Close（ISP-249 §3.2）
-    const disabledReason = value === 'archive' ? undefined : assetVersionDependency(asset, version.n, value);
-    return { label, value, disabled: Boolean(disabledReason), disabledReason };
-  });
 }
 
 function openVersion({ asset, version }: AssetRow) {
@@ -88,16 +75,14 @@ export function AssetPage({ sid }: { sid: string }) {
     { key: 'by', header: 'Uploaded by', width: 140, render: (_value, { version }: AssetRow) => version.by },
     { key: 'uploaded', header: 'Uploaded at', width: 170, render: (_value, { version }: AssetRow) => dTime(version.date) },
     { key: 'status', header: 'Status', width: 100, render: (_value, { version }: AssetRow) => version.archived ? 'Archived' : 'Active' },
-    { key: 'more', header: '', width: 56, align: 'right', render: (_value, row: AssetRow) => canMaintainAsset(sid, row.asset.code) && versionActions(row).length > 0 ? (
-      <RowMenu
-        label={`${row.asset.name} ${row.version.label}`}
-        items={versionActions(row)}
-        onSelect={(value) => {
-          if (value === 'archive') openModal({ kind: 'archiveAssetVersion', sid, assetId: row.asset.id, n: row.version.n });
-          else upload(row.asset.code, row.asset.id, value === 'replace' ? row.version.n : undefined);
-        }}
-      />
-    ) : null },
+    // 行菜单与详情抽屉 More 菜单同一份清单（assetVersionActions）
+    { key: 'more', header: '', width: 56, align: 'right', render: (_value, { asset, version }: AssetRow) => {
+      const items = assetVersionMenuItems(asset, version);
+      return items.length > 0 ? (
+        <RowMenu label={`${asset.name} ${version.label}`} items={items}
+          onSelect={(value) => runAssetVersionAction(asset, version, value)} />
+      ) : null;
+    } },
   ];
 
   const activeRow = ({ asset, version }: AssetRow) =>
@@ -113,11 +98,19 @@ export function AssetPage({ sid }: { sid: string }) {
     <div className="studies">
       <PageToolbar
         search={<SearchBox value={query} onChange={setQuery} placeholder="Search file / package name or version" />}
-        actions={canManage ? <IconButton icon="ri-shield-user-line" variant="outline" aria-label="Study Permissions"
-          onClick={() => go(hrefStudy(sid, 'asset', 'permissions'))} /> : undefined}
+        actions={<>
+          {canManage && <IconButton icon="ri-shield-user-line" variant="outline" aria-label="Study Permissions"
+            onClick={() => go(hrefStudy(sid, 'asset', 'permissions'))} />}
+          {/* Study 级批量下载入口（ISP-248）：范围是整个 Study，放页面级而非分类/行级；演示不实现下载 */}
+          <PopoverMenu align="right" width={180}
+            trigger={<IconButton icon="ri-more-2-fill" variant="outline" aria-label="Study Asset actions" tooltip="More" />}
+            items={[{ label: 'Download All', value: 'all' }, { label: 'Download Latest', value: 'latest' }]}
+            onSelect={() => {}} />
+        </>}
       />
       <CategoryLayout nav={nav}>
-        <CategoryContentHead title={searching ? 'Search results' : activeCat.label} actions={searching ? undefined : uploadButton} />
+        {/* 空状态自带上传 CTA 时隐藏标题行 CTA，避免一页两个同样的入口 */}
+        <CategoryContentHead title={searching ? 'Search results' : activeCat.label} actions={!searching && rows.length > 0 ? uploadButton : undefined} />
         <div className="page-scroll">
           {rows.length > 0 ? (
             <Table variant="plain" columnLayout="fixed" rowHeight={48} columns={columns} rows={rows}

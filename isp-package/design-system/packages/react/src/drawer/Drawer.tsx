@@ -10,6 +10,8 @@ export interface DrawerProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> 
   title: ReactNode;
   /** 标题后的浅色说明（常规字重） */
   subtitle?: ReactNode;
+  /** 标题行右侧、关闭按钮前的操作（如 More 菜单）；与标题同一行 */
+  actions?: ReactNode;
   onClose?: () => void;
   /** 受控宽度；不传则内部自管，初始为 defaultWidth */
   width?: number;
@@ -28,7 +30,7 @@ export interface DrawerProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function Drawer({
-  open = true, title, subtitle, onClose, width, defaultWidth = 440, min = 320, max = 560, onWidthChange, resizable = true,
+  open = true, title, subtitle, actions, onClose, width, defaultWidth = 440, min = 320, max = 560, onWidthChange, resizable = true,
   top = 0, neighborMin = 320, className, style, children, ...rest
 }: DrawerProps) {
   const [inner, setInner] = useState(clamp(defaultWidth, min, max));
@@ -52,7 +54,10 @@ export function Drawer({
       )}
       <div className="wiz-drawer__head">
         <span className="wiz-drawer__title">{title}{subtitle != null && <span className="wiz-drawer__sub">{subtitle}</span>}</span>
-        {onClose && <CloseButton onClick={onClose} />}
+        {(actions != null || onClose) && <span className="wiz-drawer__head-end">
+          {actions}
+          {onClose && <CloseButton onClick={onClose} />}
+        </span>}
       </div>
       <div className="wiz-drawer__body">{children}</div>
     </aside>

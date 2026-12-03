@@ -2,6 +2,7 @@
 .wiz-drawer__split { position: absolute; left: 0; top: 0; bottom: 0; }
 .wiz-drawer__head { display: flex; align-items: center; justify-content: space-between; flex: none; height: 48px; box-sizing: border-box; padding: 0 var(--wiz-spacing-md) 0 var(--wiz-spacing-lg); border-bottom: 1px solid var(--wiz-grey-30); }
 .wiz-drawer__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--wiz-text-subtitle-1-size); font-weight: var(--wiz-font-weight-semibold); }
+.wiz-drawer__head-end { display: flex; flex: none; align-items: center; gap: var(--wiz-spacing-xs); margin-left: var(--wiz-spacing-sm); }
 .wiz-drawer__sub { margin-left: var(--wiz-spacing-sm); font-size: var(--wiz-text-caption-size); font-weight: var(--wiz-font-weight-regular); color: var(--wiz-color-text-secondary); }
 .wiz-drawer__body { flex: 1; min-height: 0; overflow: auto; }
 .wiz-drawer__row { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; column-gap: var(--wiz-spacing-md); height: 44px; box-sizing: border-box; padding: 0 var(--wiz-spacing-lg); border-bottom: 1px solid var(--wiz-grey-30); }

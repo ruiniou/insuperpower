@@ -34,6 +34,20 @@
   margin: 0 0 var(--wiz-spacing-sm);
 }
 
+/* 包内预览标题行：路径 + Download selected file（ISP-247 §3.3） */
+.asset-drawer__preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wiz-spacing-sm);
+  margin-bottom: var(--wiz-spacing-sm);
+}
+
+.asset-drawer__preview-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* 抽屉内区块头与其他区块标题左对齐（DrawerSectionHead 自带的左右内边距用于整宽抽屉） */
 .asset-drawer__section > .wiz-drawer__sec {
   height: auto;
@@ -139,28 +153,6 @@ button.asset-drawer__item:hover,
   font-size: var(--wiz-text-caption-size);
   font-weight: var(--wiz-text-caption-weight);
   letter-spacing: var(--wiz-text-caption-letter-spacing);
-}
-
-.asset-drawer__file {
-  display: flex;
-  align-items: center;
-  gap: var(--wiz-spacing-md);
-}
-
-.asset-drawer__file > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Download/Preview 固定靠右对齐，不与文件名挤在一起；详见 handoff 修复清单 #3 */
-.asset-drawer__file-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--wiz-spacing-sm);
-  margin-inline-start: auto;
 }
 
 /* Archive version 确认框：核对 File / Version（ISP-249） */

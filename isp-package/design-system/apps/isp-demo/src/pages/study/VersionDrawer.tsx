@@ -1,10 +1,9 @@
-import { useState } from 'react';
-import { Button, Drawer, DrawerSectionHead, Tooltip } from '@wiz/react';
+import { useEffect, useState } from 'react';
+import { Button, Drawer, DrawerSectionHead, IconButton, PopoverMenu, Tooltip } from '@wiz/react';
 import { VersionRow } from '@wiz/isp';
 import { go } from '../../router';
 import { hrefEvent } from '../../store/actions';
-import { assetDownloadFile, assetDownloadPackage } from '../../store/assetDownload';
-import { canDownloadAsset, canMaintainAsset, canPreviewAsset, canSeeAsset } from '../../store/assetPermissions';
+import { canDownloadAsset, canPreviewAsset, canSeeAsset } from '../../store/assetPermissions';
 import { toast } from '../../store/store';
 import { artifactTypeName, hasDocumentRole, versionOrigin } from '../../store/assets';
 import { cutOf, specOf, SPACE, S } from '../../store/selectors';
@@ -12,6 +11,7 @@ import type { Version } from '../../store/types';
 import { openModal, setDrawerWidth, ui, openDrawer } from '../../store/ui';
 import { dDate, dTime } from '../../store/dates';
 import { LifecycleMark } from './common';
+import { assetVersionMenuItems, downloadAssetVersion, isCodePackage, previewFilesOf, runAssetVersionAction } from './assetVersionActions';
 import './asset-version-drawer.css';
 
 const HEADER_H = 48;
@@ -30,15 +30,20 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
   const asset = S.asset(id);
   const version = asset && (n == null ? S.latest(asset) : S.vOf(asset, n));
   const [preview, setPreview] = useState<{ version: Version; name: string; text: string } | null>(null);
+  // 列表行菜单选 Preview 时带 preview 标记打开抽屉：就地显示第一个可预览文件，然后清除标记
+  const previewRequested = ui.drawer?.kind === 'assetV' && ui.drawer.preview === true;
+  useEffect(() => {
+    if (!previewRequested || !asset || !version) return;
+    const file = previewFilesOf(asset, version)[0];
+    if (file) void openPreview(file);
+    openDrawer({ kind: 'assetV', id, n: version.n });
+  }, [previewRequested]);
   if (!asset || !version || !canSeeAsset(asset)) return null;
 
-  const previewFiles = canPreviewAsset(asset) ? (version.packageMembers
-    ?.filter(({ path }) => /\.(sas|r|py|txt|csv|json|xml)$/i.test(path))
-    .map(({ path, content }) => ({ name: path, content }))
-    ?? (version.file && version.fileContent && (typeof version.fileContent === 'string' || /^text\//.test(version.fileContent.type))
-      ? [{ name: version.file, content: version.fileContent }] : [])) : [];
+  const previewFiles = previewFilesOf(asset, version);
 
-  const openPreview = async (file: typeof previewFiles[number]) => {
+  async function openPreview(file: { name: string; content: Blob | string }) {
+    if (!version) return;
     try {
       const text = typeof file.content === 'string' ? file.content : await file.content.text();
       const current = S.asset(id);
@@ -48,8 +53,12 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
     } catch {
       toast('Could not open the preview. Try again.', { type: 'error' });
     }
-  };
+  }
 
+  // 版本操作统一在标题行 More 菜单（与列表行菜单同一份清单）；包内成员下载在预览标题旁（ISP-247）
+  const isPackage = isCodePackage(asset);
+  const canDownload = !version.archived && canDownloadAsset(asset);
+  const fileCount = version.packageMembers?.length ?? (version.file ? 1 : 0);
   const events = S.assetUsers(asset, version.n);
   const fileFormat = version.file ? version.file.split('.').pop()?.toUpperCase() : undefined;
   const fileSize = version.file && version.fileContent != null
@@ -62,32 +71,18 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
   });
   const selectVersion = (value: number) => openDrawer({ kind: 'assetV', id, n: value });
 
-  const download = async () => {
-    if (preparingZip) return;
-    let file;
-    if (version.packageMembers) {
-      setPreparingZip(true);
-      try {
-        file = await assetDownloadPackage(id, version.n);
-      } finally {
-        setPreparingZip(false);
-      }
-    } else {
-      file = assetDownloadFile(id, version.n);
-    }
-    if ('error' in file) { toast(file.error, { type: 'error' }); return; }
-    const url = URL.createObjectURL(file.content);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const menuItems = assetVersionMenuItems(asset, version, preparingZip);
+  const onMenu = (value: string) => runAssetVersionAction(asset, version, value, {
+    download: () => { if (!preparingZip) void downloadAssetVersion(asset, version, setPreparingZip); },
+    preview: () => void openPreview(previewFiles[0]),
+  });
+  const moreMenu = menuItems.length > 0 ? (
+    <PopoverMenu align="right" width={200} items={menuItems} onSelect={(value) => onMenu(String(value))}
+      trigger={<IconButton icon="ri-more-2-fill" size="compact" aria-label="More actions" tooltip="More" />} />
+  ) : undefined;
 
   return (
-    <Drawer className="asset-dataset-drawer" title={asset.name} top={HEADER_H}
+    <Drawer className="asset-dataset-drawer" title={asset.name} top={HEADER_H} actions={moreMenu}
       width={ui.drawerWidth} onWidthChange={setDrawerWidth} onClose={() => openDrawer(null)}
       aria-label="Asset version">
       <div className="asset-drawer__details">
@@ -98,45 +93,33 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
           {version.archived && version.archivedAt && <><dt>Archived</dt><dd>{dTime(version.archivedAt)} by {version.archivedBy}</dd></>}
           <dt>Generated on</dt><dd>{dDate(version.generatedOn) || '—'}</dd>
           <dt>Effective date</dt><dd>{dDate(version.effectiveDate ?? version.meta?.['Effective date']) || '—'}</dd>
-          {version.file && <>
+          {!isPackage && <>
             <dt>File</dt>
-            <dd className="asset-drawer__file">
-              <span className="app-ell">{version.file}</span>
-              <span className="asset-drawer__file-actions">
-                {previewFiles[0] && <Button size="small" onClick={() => void openPreview(previewFiles[0])}>Preview</Button>}
-                {!version.archived && version.fileContent && canDownloadAsset(asset) && (
-                  <Button size="small" variant="primary" leftIcon="ri-download-2-line" onClick={download}>Download</Button>
-                )}
-              </span>
-            </dd>
+            <dd className="app-ell">{version.file || asset.name}</dd>
           </>}
           {fileFormat && <><dt>Format</dt><dd>{fileFormat}</dd></>}
           {fileSize != null && <><dt>Size</dt><dd>{fileSize.toLocaleString()} bytes</dd></>}
           {hasDocumentRole(asset.code) && <><dt>Document role</dt><dd>{version.amendment ? 'Amendment' : 'Sub-version'}</dd></>}
-          {version.packageMembers && <>
+          {isPackage && <>
             <dt>Files</dt>
-            <dd className="asset-drawer__file">
-              <span>{version.packageMembers.length}</span>
-              <span className="asset-drawer__file-actions">
-                {!version.archived && canDownloadAsset(asset) && <Button size="small" variant="primary" leftIcon="ri-download-2-line"
-                  disabled={preparingZip} onClick={download}>
-                  {preparingZip ? 'Preparing ZIP…' : 'Download ZIP'}
-                </Button>}
-              </span>
-            </dd>
-            <dt>Size</dt><dd>{version.packageMembers.reduce((total, member) => total + member.size, 0).toLocaleString()} bytes</dd></>}
+            <dd>{fileCount}</dd>
+            {version.packageMembers && <><dt>Size</dt><dd>{version.packageMembers.reduce((total, member) => total + member.size, 0).toLocaleString()} bytes</dd></>}</>}
           <dt>Uploaded</dt><dd>{dTime(version.date)} by {version.by}</dd>
           <dt>Origin</dt><dd>{versionOrigin(asset, version)}</dd>
         </dl>
 
-        {version.packageMembers && previewFiles.length > 0 && <section className="asset-drawer__section" aria-label="Preview files">
+        {isPackage && previewFiles.length > 0 && <section className="asset-drawer__section" aria-label="Preview files">
           <h3>Preview files</h3>
           <ul className="asset-drawer__items">{previewFiles.map((file) => <li key={file.name}>
             <Button variant="link" onClick={() => void openPreview(file)}>{file.name}</Button>
           </li>)}</ul>
         </section>}
         {preview?.version === version && canPreviewAsset(asset) && <section className="asset-drawer__section" aria-label="File preview">
-          <h3>{preview.name}</h3>
+          <div className="asset-drawer__preview-head">
+            <h3>{preview.name}</h3>
+            {isPackage && canDownload && <IconButton icon="ri-download-2-line" size="compact" aria-label="Download selected file"
+              tooltip="Download selected file" onClick={() => {}} />}
+          </div>
           <pre className="study-permissions__preview">{preview.text}</pre>
         </section>}
 
@@ -168,12 +151,8 @@ export function AssetVersionDrawer({ id, n }: { id: string; n?: number }) {
           ) : <p className="asset-drawer__muted">No referenced events</p>}
         </section>
 
-        {/* 升版入口放在 Artifact 级的版本历史区（与 Dataset 抽屉一致）；行菜单只放版本级操作 */}
         <section className="asset-drawer__section" aria-label="Version history">
-          <DrawerSectionHead title="Version history" count={asset.versions.length}
-            actions={canMaintainAsset(asset.studyId, asset.code) && asset.versions.some((entry) => !entry.archived) ? (
-              <Button leftIcon="ri-upload-2-line" onClick={() => openModal({ kind: 'uploadAsset', sid: asset.studyId, assetId: asset.id, code: asset.code })}>Upload new version</Button>
-            ) : undefined} />
+          <DrawerSectionHead title="Version history" count={asset.versions.length} />
             <ul className="asset-drawer__items">
               {asset.versions.map((entry) => {
                 const description = <span className="asset-drawer__muted">{dTime(entry.date)} by {entry.by}</span>;

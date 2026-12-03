@@ -82,8 +82,9 @@ export function DatasetPage({ sid }: { sid: string }) {
         search={<SearchBox value={query} onChange={setQuery} placeholder="Search package / dataset name or cut" />}
         actions={permissions || undefined} />
       <CategoryLayout nav={nav}>
+        {/* 空状态自带上传 CTA 时隐藏标题行 CTA，避免一页两个同样的入口 */}
         <CategoryContentHead title={searching ? 'Search results' : PKG_CATEGORIES.find((c) => c.key === type)?.label ?? type}
-          actions={searching ? undefined : uploadButton} />
+          actions={!searching && rows.length > 0 ? uploadButton : undefined} />
         {modeTabs && <div className="cat-layout__tabs">{modeTabs}</div>}
         <div className="page-scroll">
           {rows.length > 0 ? (

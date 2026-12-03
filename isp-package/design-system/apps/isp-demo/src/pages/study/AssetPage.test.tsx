@@ -118,7 +118,9 @@ it('locks referenced rows and replaces an unreferenced version through the row m
 
   fireEvent.click(screen.getByRole('button', { name: /More actions for STU-001 SAP v3.0/i }));
   expect(screen.getByRole('menuitem', { name: 'Update File' })).toHaveAttribute('aria-disabled', 'true');
-  expect(screen.queryByRole('menuitem', { name: 'Upload new version' })).not.toBeInTheDocument();
+  // 行菜单与抽屉 More 同一份清单
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent))
+    .toEqual(['Download', 'Preview', 'Upload new version', 'Update File', 'Archive version']);
   fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Update File' }), { key: 'Escape' });
 
   fireEvent.click(screen.getByRole('button', { name: /More actions for STU-001 SAP v1.0/i }));
@@ -162,8 +164,10 @@ it('explains an active reference and marks an unused version as archived across 
   fireEvent.mouseEnter(marker);
   expect(await screen.findByText('Archived', { selector: '[role="tooltip"] *' })).toBeVisible();
   fireEvent.mouseLeave(marker);
-  // 已归档版本没有版本级操作，不显示行菜单
-  expect(within(unused).queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument();
+  // 已归档版本不能下载 / 替换 / 再归档，仍可预览和升版（ISP-249，与抽屉 More 一致）
+  fireEvent.click(within(unused).getByRole('button', { name: /More actions/ }));
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Preview', 'Upload new version']);
+  fireEvent.click(within(unused).getByRole('button', { name: /More actions/ }));
   fireEvent.click(unused);
   const drawer = screen.getByRole('complementary', { name: 'Asset version' });
   expect(within(drawer).getByText('Archived', { selector: 'dt' }).nextElementSibling).toHaveTextContent(/by User Name$/);
@@ -259,7 +263,7 @@ it('fills Generated on through the date-only picker and shows it in the drawer',
   expect(within(drawer).getByText('Generated on').nextElementSibling).toHaveTextContent('Nov 2, 2026');
 });
 
-it('uploads a new version from the drawer Version history with the artifact preselected', () => {
+it('uploads a new version from the drawer More menu with the artifact preselected', () => {
   resetDb();
   closeModal();
   setDuty('Study Admin');
@@ -269,7 +273,8 @@ it('uploads a new version from the drawer Version history with the artifact pres
   fireEvent.click(screen.getByRole('button', { name: 'SAP' }));
   fireEvent.click(screen.getByRole('row', { name: /STU-001-SAP-v1.0-sample/ }));
   const drawer = screen.getByRole('complementary', { name: 'Asset version' });
-  fireEvent.click(within(drawer).getByRole('button', { name: 'Upload new version' }));
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Upload new version' }));
   const modal = screen.getByRole('dialog', { name: 'Upload File' });
   expect(within(modal).getByRole('combobox', { name: 'Artifact to version' })).toHaveTextContent('STU-001-SAP-v3.0-sample.txt');
   expect(within(modal).getByRole('textbox', { name: 'Version' })).toHaveValue('3.1');
@@ -291,4 +296,65 @@ it('explains the next step when Update File is blocked and describes what it cha
   fireEvent.click(screen.getByRole('menuitem', { name: 'Update File' }));
   expect(within(screen.getByRole('dialog', { name: 'Update File' }))
     .getByText('Replaces the content of this version. The version number stays the same.')).toBeVisible();
+});
+
+it('puts single-file actions in the drawer More menu, ordered by frequency', () => {
+  resetDb();
+  closeModal();
+  setDuty('Study Admin');
+  window.history.replaceState(null, '', '#/study/STU-001/asset');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Study Asset actions' }));
+  expect(screen.getByRole('menuitem', { name: 'Download All' })).toBeVisible();
+  expect(screen.getByRole('menuitem', { name: 'Download Latest' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Study Asset actions' }));
+
+  // 单文件：字段区无按钮，操作都在标题行 More 菜单
+  fireEvent.click(screen.getByRole('button', { name: 'SAP' }));
+  fireEvent.click(screen.getByRole('row', { name: /STU-001-SAP-v1.0-sample/ }));
+  let drawer = screen.getByRole('complementary', { name: 'Asset version' });
+  expect(within(drawer).queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));
+  expect(within(screen.getAllByRole('menu').at(-1)!).getAllByRole('menuitem').map((item) => item.textContent))
+    .toEqual(['Download', 'Preview', 'Upload new version', 'Update File', 'Archive version']);
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));
+
+  // 代码包：More 里是 Download ZIP；预览成员旁 Download selected file
+  fireEvent.click(screen.getByRole('button', { name: /^SDTM-DEV/ }));
+  fireEvent.click(screen.getAllByRole('row')[1]);
+  drawer = screen.getByRole('complementary', { name: 'Asset version' });
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));
+  expect(screen.getByRole('menuitem', { name: 'Download ZIP' })).toBeVisible();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));
+  fireEvent.click(within(within(drawer).getByRole('region', { name: 'Preview files' })).getAllByRole('button')[0]);
+  expect(within(drawer).getByRole('button', { name: 'Download selected file' })).toBeVisible();
+});
+
+it('opens the drawer with the preview shown when Preview is chosen from a row menu', async () => {
+  resetDb();
+  closeModal();
+  setDuty('Study Admin');
+  window.history.replaceState(null, '', '#/study/STU-001/asset');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'SAP' }));
+  fireEvent.click(screen.getByRole('button', { name: /More actions for STU-001 SAP v1.0/i }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Preview' }));
+  const drawer = screen.getByRole('complementary', { name: 'Asset version' });
+  expect(await within(drawer).findByRole('region', { name: 'File preview' })).toHaveTextContent('Version: v1.0');
+});
+
+it('shows the upload CTA only in the empty state when a category has no versions', () => {
+  resetDb();
+  closeModal();
+  setDuty('Study Admin');
+  window.history.replaceState(null, '', '#/study/STU-001/asset');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /^SDTM-QC/ }));
+  expect(screen.getAllByRole('button', { name: 'Upload Package' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: /^SDTM-DEV/ }));
+  expect(screen.getAllByRole('button', { name: 'Upload Package' })).toHaveLength(1);
 });
