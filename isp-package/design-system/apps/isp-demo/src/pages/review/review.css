@@ -92,7 +92,7 @@
 .rv-sh__zoom { margin-left: auto; margin-right: var(--wiz-spacing-xs); }
 /* 工具条图标按钮（24 宽、图标 16）左右各悬挂 4px，图标与上方标题同一左缘 */
 .rv-sh__tb { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--wiz-spacing-xs); margin: 0 calc(-1 * var(--wiz-spacing-xs)); }
-.rv-sh__tb .is-on { background: var(--wiz-color-surface-sunken); color: var(--wiz-color-text-primary); }
+.rv-sh__tb .is-on { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
 .rv-sh__sep { width: 1px; height: 16px; margin: 0 var(--wiz-spacing-xs); background: var(--wiz-grey-40); }
 /* 小数位按钮：Remix 无对应图标，按 Remix line 规格（24 网格、2px 线宽）自绘，经 mask 取 currentColor，与其他工具图标同尺寸同粗细 */
 .rv-ic-dec { display: inline-block; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--rv-ic) center / contain no-repeat; mask: var(--rv-ic) center / contain no-repeat; }
@@ -220,7 +220,7 @@
 .rv-def__impact > span:first-child { color: var(--wiz-color-text-primary); font-weight: var(--wiz-font-weight-medium); }
 
 /* Comment 模式（handoff 21）：圈选画布与右侧工作区的对象，在气泡里逐条写意见，一次发给 Copilot */
-.rv-hdr__acts .rv-cm-btn.is-on, .rv-hdr__acts .rv-cm-btn.is-on:hover { background: var(--wiz-brand-blue-20); color: var(--wiz-color-primary); }
+.rv-hdr__acts .rv-cm-btn.is-on, .rv-hdr__acts .rv-cm-btn.is-on:hover { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
 .rv-sh-mid { position: relative; }
 /* 模式中：隐藏原选中框、选中底色、行列手柄与加脚注入口，避免与虚线框打架 */
 .rv-cm .rv-paper__frame, .rv-cm .rv-sh__handle, .rv-cm .rv-paper__add { display: none; }

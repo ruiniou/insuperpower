@@ -1,4 +1,4 @@
-/* 行高 28；选中浅蓝底 + 蓝字；状态位只显示一个 */
+/* 行高 28；选中灰底 + 主文字色，字重不变；状态位只显示一个 */
 .wiz-outline__row, .wiz-outline__head { display: flex; align-items: center; gap: var(--wiz-spacing-xs-sm); width: 100%; height: 28px; box-sizing: border-box; margin: 0; padding: 0 var(--wiz-spacing-sm) 0 var(--wiz-spacing-xl); border: 0; border-radius: var(--wiz-radius-sm); background: transparent; color: var(--wiz-main-grey); font-family: var(--wiz-text-body-2-family); font-size: var(--wiz-text-body-2-size); line-height: normal; text-align: left; cursor: pointer; transition: background-color 0.12s; }
 .wiz-outline__head { padding-left: var(--wiz-spacing-xs); font-weight: var(--wiz-font-weight-regular); }
 /* 条目之间留 2px，选中与悬停底色不粘连 */
@@ -7,7 +7,7 @@
 .wiz-outline__tip:not(:first-child), .wiz-outline__group:not(:first-child) { margin-top: 2px; }
 .wiz-outline__row:hover:not(.is-disabled):not(.is-active), .wiz-outline__head:hover { background: var(--wiz-grey-20); }
 .wiz-outline__row:focus-visible, .wiz-outline__head:focus-visible, .wiz-outline__fbtn:focus-visible, .wiz-outline__fclear:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: -2px; }
-.wiz-outline__row.is-active { background: var(--wiz-color-primary-soft); color: var(--wiz-brand-blue-70); font-weight: var(--wiz-font-weight-medium); }
+.wiz-outline__row.is-active { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
 .wiz-outline__row.is-disabled { cursor: default; }
 .wiz-outline__kind { flex: none; font-size: 14px; line-height: 1; color: var(--wiz-grey-80); }
 .wiz-outline__row.is-active .wiz-outline__kind { color: inherit; }
@@ -26,7 +26,7 @@
 .wiz-outline__fbtn { display: inline-flex; align-items: center; gap: var(--wiz-spacing-xs-sm); height: 28px; box-sizing: border-box; margin: 0; padding: 0 var(--wiz-spacing-sm); border: 1px solid var(--wiz-grey-40); border-radius: var(--wiz-radius-sm); background: var(--wiz-main-white); color: var(--wiz-grey-80); font-family: var(--wiz-text-caption-family); font-size: var(--wiz-text-caption-size); line-height: normal; cursor: pointer; }
 .wiz-outline__fbtn > i { font-size: 14px; line-height: 1; }
 .wiz-outline__fbtn:hover { background: var(--wiz-grey-20); }
-.wiz-outline__fbtn.is-on { border-color: var(--wiz-brand-blue-70); color: var(--wiz-brand-blue-70); background: var(--wiz-color-primary-soft); }
+.wiz-outline__fbtn.is-on { color: var(--wiz-color-text-primary); background: var(--wiz-alpha-black-8); }
 .wiz-outline__fclear { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--wiz-radius-sm); background: transparent; color: var(--wiz-grey-80); font-size: 16px; cursor: pointer; }
 .wiz-outline__fclear:hover { background: var(--wiz-grey-20); }
 .wiz-outline__opt { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--wiz-spacing-sm); }

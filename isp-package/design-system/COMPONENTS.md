@@ -93,7 +93,7 @@
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| Tabs / TabItem | 页签：style-a、style-b（面板内轻量页签，13 px，选中灰底 Medium）、underline；CSS 钩子 `--wiz-tabs-padding` 控制容器内边距，默认等于各变体当前值 | 稳定 |
+| Tabs / TabItem | 页签：style-a、style-b（面板内轻量页签，13 px，Hover 浅灰底，选中灰底加主文字色、字重不变）、underline；CSS 钩子 `--wiz-tabs-padding` 控制容器内边距，默认等于各变体当前值 | 稳定 |
 | Steps / StepItem | 数字步进器（横向、纵向） | 稳定 |
 | SideBar / SideBarTabs / SideBarToggle | 左导航：默认宽 160，可收起；导航项 Body 2 字号（13 px）、顶栏高 48 px；`selectedTone` 选中态 solid / soft（新增能力无 Wiz 稿） | 稳定 |
 | TopNav | 顶栏（Mac / Win 项目选择器） | 稳定 |

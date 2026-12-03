@@ -36,7 +36,7 @@ export interface OutlineRowProps extends Omit<HTMLAttributes<HTMLButtonElement>,
   mark?: OutlineMark;
   /** 状态位的悬停文字（Locked / Edited / Reviewed / No source text），黄点的正式说明在详情面板里 */
   markLabel?: string;
-  /** 当前项：浅蓝底、蓝字 */
+  /** 当前项：灰底、主文字色，字重不变 */
   active?: boolean;
   /** 未实现的条目：aria-disabled，指针为默认，不可选 */
   disabled?: boolean;
