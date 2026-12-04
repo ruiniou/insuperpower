@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { Button, EmptyState, IconButton, Input, KeyValueRow, PanelHead, Splitter, Tabs } from '@wiz/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { EmptyState, IconButton, KeyValueRow, PanelHead, Splitter, Tabs } from '@wiz/react';
 import { DiffText, type Ed } from './ShellCanvas';
 import { isMarked, type ShellOp } from './shellDiff';
 import { cmAttrs, type CmMarks } from './CommentMode';
-import { BASIS, SPEC, insertAt, issuesOf, makeGroup, nodeInfo, popName, type Issue, type PopKey, type SRow, type ShellDoc } from './shellModel';
+import { BASIS, SPEC, nodeInfo, popName, type Issue, type PopKey } from './shellModel';
 import { PARAS } from './tocMock';
 import type { ShellTab } from './shellStore';
 import type { TocOutput } from './tocMock';
@@ -54,10 +54,9 @@ interface Props {
   cm?: CmMarks;
 }
 
-/** 右侧面板：无选中时为 Review points / Output spec 两个页签；选中对象后显示它的依据、问题与修复动作。
- *  面板只解释、不编辑（ds-5.0 §2.2.3）：唯一的操作是 Issues 的就地修复；其余编辑都在 Shell 对象上（原位改字、手柄菜单、工具条、局部修改层） */
+/** 右侧面板：无选中时为 Review points / Output spec 两个页签；选中对象后显示它的依据与问题。
+ *  面板只解释、不编辑（ds-5.0 §2.2.3）：问题只列出、说明并定位，不给修复按钮；修改都在 Shell 对象上完成 */
 export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, split, onSplit, onSplitStart, onSplitEnd, cm }: Props) {
-  const [levels, setLevels] = useState('');
   const doc = ed?.doc;
   const info = doc && ed ? nodeInfo(doc, ed.sel) : null;
   const issues = ed?.issues ?? [];
@@ -65,49 +64,22 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
   const spec = SPEC[out.id];
   const popOp = ed?.h.pending?.patch.ops.find((o): o is Extract<ShellOp, { op: 'def' }> => o.op === 'def' && isMarked(ed.doc, o));
 
-  // ---- 修复动作 ----
-  /** 修复一条 Review point；处理完自动跳到下一条（按列表顺序），没有剩余时回到列表 */
-  const fix = (i: Issue) => {
-    if (!ed || !doc) return;
-    const { rows } = doc;
-    let next: ShellDoc | null = null;
-    if (i.fix === 'add' && i.q) {
-      const g = makeGroup(i.q, () => ed.newId('g')), at = insertAt(rows, i.q);
-      next = { ...doc, rows: [...rows.slice(0, at), ...g, ...rows.slice(at)] };
+  // ---- 逐条处理：从列表打开一条问题后，用户在 Shell 上改到它消失，自动跳到列表中的下一条；没有剩余时回到列表 ----
+  const [focusIssue, setFocusIssue] = useState<string | null>(null);
+  const order = useRef<string[]>([]);
+  const ids = issues.map((i) => i.id).join('|');
+  useEffect(() => {
+    if (focusIssue && !issues.some((i) => i.id === focusIssue)) {
+      const before = order.current, at = before.indexOf(focusIssue);
+      const next = issues.find((i) => before.indexOf(i.id) > at) ?? issues.find((i) => !before.includes(i.id)) ?? issues[0];
+      if (next) { setFocusIssue(next.id); ed?.select(next.node, next.refs); } else { setFocusIssue(null); ed?.select(null); }
     }
-    if (i.fix === 'cond') next = { ...doc, rows: rows.map((x) => (x.id === i.node ? { ...x, condition: i.cond } : x)) };
-    if (i.fix === 'pop') next = { ...doc, pop: 'FAS', popReason: '' };
-    if (i.fix === 'results') next = { ...doc, popFrom: undefined };
-    if (i.fix === 'levels') {
-      const names = levels.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
-      if (!names.length) return;
-      const gi = rows.findIndex((x) => x.id === i.rowId);
-      const add: SRow[] = names.map((nm) => ({ id: ed.newId('n'), kind: 'lv', of: i.parent, label: nm, basis: 'human', reason: 'Category levels set by statistician', cell: 'cat' }));
-      next = { ...doc, rows: [...rows.slice(0, gi), ...add, ...rows.slice(gi + 1)] };
-      setLevels('');
-    }
-    if (!next) return;
-    ed.commit(next, ed.sel);
-    const before = issues.map((x) => x.id), left = issuesOf(next).filter((x) => x.id !== i.id);
-    const after = left.find((x) => before.indexOf(x.id) > before.indexOf(i.id)) ?? left[0];
-    if (after) ed.select(after.node, after.refs); else back();
-  };
-  const fixBtn = (i: Issue) => {
-    if (!canEdit) return null;
-    if (i.fix === 'add') return <Button size="small" leftIcon="ri-add-line" onClick={() => fix(i)}>Add this row</Button>;
-    if (i.fix === 'cond') return <Button size="small" onClick={() => fix(i)}>Add "{i.cond}" condition</Button>;
-    if (i.fix === 'pop') return <Button size="small" onClick={() => fix(i)}>Revert to Full Analysis Set</Button>;
-    if (i.fix === 'results') return <Button size="small" onClick={() => fix(i)}>Mark as Checked</Button>;
-    return (
-      <div className="rv-sb__lv">
-        <Input size="small" label="Category levels (comma-separated)" placeholder="e.g. A, B, C" value={levels} onChange={(e) => setLevels(e.target.value)} />
-        <Button size="small" status={levels.trim() ? 'default' : 'disable'} onClick={() => fix(i)}>Apply</Button>
-      </div>
-    );
-  };
+    order.current = issues.map((i) => i.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
 
-  const pickIssue = (i: Issue) => { ed?.select(i.node, i.refs); };
-  const back = () => { ed?.select(null); };
+  const pickIssue = (i: Issue) => { setFocusIssue(i.id); ed?.select(i.node, i.refs); };
+  const back = () => { setFocusIssue(null); ed?.select(null); };
   const frame = (top: ReactNode) => (
     <aside className="rv-sb" id="shell-rt" aria-label="Basis">
       <div className="rv-sb__top" style={{ height: split }}>{top}</div>
@@ -134,7 +106,6 @@ export function ShellBasisPanel({ ed, out, pop, tab, setTab, onJump, source, spl
                     {mine.map((i) => (
                       <div key={i.id} className="rv-sb__fix">
                         <span className="rv-sb__issbody"><span className="rv-kind wiz-text-caption">{i.kind}</span><span>{i.text}</span></span>
-                        {fixBtn(i)}
                       </div>
                     ))}
                   </div>

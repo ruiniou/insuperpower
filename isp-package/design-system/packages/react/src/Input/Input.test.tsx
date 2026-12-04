@@ -30,11 +30,10 @@ describe('Input / Textarea / Search', () => {
     expect(document.querySelector('.wiz-field__box--multi')).not.toBeNull();
     expect(screen.getByLabelText('Note').tagName).toBe('TEXTAREA');
   });
-  it('Search：Enter 与按钮触发 onSearch', () => {
+  it('Search：Enter 触发 onSearch', () => {
     const onSearch = vi.fn();
     render(<Search onSearch={onSearch} defaultValue="abc" />);
     fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(onSearch).toHaveBeenCalledTimes(2);
+    expect(onSearch).toHaveBeenCalledTimes(1);
   });
 });

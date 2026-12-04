@@ -130,17 +130,41 @@ describe('Shell 编辑器', () => {
     expect(within(row).getByText('Sex, n (%)')).toBeTruthy();
   });
 
-  it('处理完一条 Review point 自动跳到下一条；依据显示 SAP 原句摘录', () => {
+  it('问题只说明不给修复按钮；在 Shell 上改到问题消失后自动跳到下一条；依据显示 SAP 原句摘录', () => {
     render(<ReviewShellPage eid={EID} />);
     const items = () => document.querySelectorAll('.rv-sb__iss');
     fireEvent.click(items()[0] as HTMLElement); // Condition：Of childbearing potential
     expect(screen.getAllByText(/Demographics: age, sex/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Add "Females only" condition' }));
-    // 自动跳到下一条：Missing（Ethnicity）
-    expect(screen.getByRole('button', { name: 'Add this row' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Add this row' }));
-    // 下一条：Unknown（Race 分类）
-    expect(screen.getByRole('textbox', { name: /Category levels/ })).toBeTruthy();
+    expect(document.querySelector('.rv-sb .wiz-button')).toBeNull(); // 面板里没有修复按钮
+    // 在 Shell 上修：行菜单 Add condition，一键用 SAP 条件
+    const row = document.getElementById('row-g-q3')!;
+    fireEvent.click(within(row).getByRole('button', { name: /Row actions/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add condition' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use "Females only"' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    // 自动跳到下一条：Missing（Ethnicity），只作提醒
+    expect(document.querySelector('.rv-sb .wiz-panelhead__title')?.textContent).toBe('Ethnicity (missing)');
+    // 回到列表打开 Unknown，在占位行上改名即视为已决定，问题消失后回到列表（只剩 Missing 时跳到它）
+    fireEvent.click(screen.getByRole('button', { name: /Back to/ }));
+    const unk = [...items()].find((x) => x.textContent?.includes('race')) as HTMLElement;
+    fireEvent.click(unk);
+    const tbd = document.getElementById('row-g-q4-u')!;
+    fireEvent.click(within(tbd).getByText('Category levels TBD'));
+    const fld = screen.getByRole('textbox', { name: 'Row label' });
+    fireEvent.change(fld, { target: { value: 'Asian' } }); fireEvent.blur(fld);
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Unknown')).toBe(false);
+    expect(document.querySelector('.rv-sb .wiz-panelhead__title')?.textContent).toBe('Ethnicity (missing)');
+  });
+
+  it('人群改动后的 Results 提示在 Confirm Scope 时消除', () => {
+    render(<ReviewShellPage eid={EID} />);
+    fireEvent.click(document.querySelector('.rv-paper__tt') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Change analysis population' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'SS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Results')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Scope' }));
+    expect(issuesOf(hist(EID, 'i1')!.doc).some((i) => i.kind === 'Results')).toBe(false);
   });
 
   it('SAP 原文在依据面板下方；选中对象时定位到依据段落', async () => {
@@ -184,7 +208,7 @@ describe('Shell 编辑器', () => {
     // 脚注手柄：改范围为整份输出
     const fn = document.getElementById('fn-' + added.id)!;
     fireEvent.click(within(fn).getByRole('button', { name: 'Footnote actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Change scope' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Scope and type' }));
     expect(screen.getByText(/gets the footnote mark|applies to the whole output/)).toBeTruthy();
     // 工具条结果表达：选中分类变量块后可用
     fireEvent.keyDown(document, { key: 'Escape' });

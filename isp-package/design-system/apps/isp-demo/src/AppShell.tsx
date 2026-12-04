@@ -171,8 +171,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Pane>
       {!mainNavCollapsed && navSplitter}
       <section className="app-main" aria-label="Main" ref={mainRef}>
-        <header className="app-hdr">
-          <div className="app-crumb">
+        <header className="app-hdr" data-leading-button={mainNavCollapsed ? 'sidebar' : study ? 'back' : undefined}>
+          <div className="app-crumb" data-has-back={!!study || undefined}>
             {mainNavCollapsed && <SideBarToggle onClick={() => setMainNavCollapsed(false)} />}
             {study && <IconButton size="compact" icon="ri-arrow-left-s-line" aria-label="Back to Studies" onClick={() => go('#/studies')} />}
             <Breadcrumb size="sm" items={crumbs} aria-label="Breadcrumb" />

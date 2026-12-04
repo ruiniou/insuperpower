@@ -146,6 +146,7 @@ export function SelectBase({
       disabled={isDisabled}
       placeholder={multiple ? (hasValue ? '' : placeholder) : (selectedOpt?.label ?? placeholder)}
       role="combobox"
+      aria-required={required || undefined}
       aria-expanded={open}
       aria-controls={listId}
       aria-autocomplete="list"
@@ -165,6 +166,7 @@ export function SelectBase({
           className={cx('wiz-select__box', multiple && 'wiz-select__box--multi', size === 'small' && 'wiz-select__box--s', size === 'large' && 'wiz-select__box--l')}
           tabIndex={isDisabled || searchable ? -1 : 0}
           role={searchable ? undefined : 'combobox'}
+          aria-required={searchable ? undefined : required || undefined}
           aria-haspopup={searchable ? undefined : 'listbox'}
           aria-expanded={searchable ? undefined : open}
           aria-controls={searchable ? undefined : listId}

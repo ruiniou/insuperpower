@@ -119,7 +119,7 @@ export function MemberSelect({
   const av = AV[size];
   const box = searchInField && open ? (
     <div className={cx('wiz-member', `wiz-member--${variant}`, `wiz-member--${size}`, 'is-open', !!error && 'is-error', className)}>
-      <input ref={fieldInput} id={uid} autoFocus className="wiz-member__input" role="combobox" aria-autocomplete="list"
+      <input ref={fieldInput} id={uid} autoFocus className="wiz-member__input" role="combobox" aria-required={required || undefined} aria-autocomplete="list"
         aria-label={ariaLabel ?? (typeof label === 'string' ? label : searchPlaceholder)} aria-expanded="true" aria-controls={listId}
         aria-activedescendant={visible[active] ? `${uid}-opt-${active}` : undefined} aria-invalid={!!error || undefined}
         placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onPanelKey}
@@ -128,7 +128,7 @@ export function MemberSelect({
     </div>
   ) : (
     <button ref={trigger} type="button" id={uid} disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
-      aria-invalid={error ? true : undefined}
+      aria-invalid={error ? true : undefined} aria-describedby={required ? `${uid}-required` : undefined}
       className={cx('wiz-member', `wiz-member--${variant}`, `wiz-member--${size}`, open && 'is-open', !!error && 'is-error', className)}
       onClick={() => setOpen((o) => !o)} onKeyDown={onTriggerKey}>
       {showAvatar && (selected ? <Avatar size={av} color={selected.color ?? 'brand-blue'} initials={selected.initials} name={selected.name} /> : <span className="wiz-member__ph-av" style={{ width: av, height: av }} aria-hidden="true"><i className="ri-user-line" /></span>)}
@@ -139,6 +139,7 @@ export function MemberSelect({
 
   return (
     <>
+      {required && <span id={`${uid}-required`} hidden>Required</span>}
       {label || error || hint ? <Field label={label} required={required} error={error} hint={hint} size={size} htmlFor={uid} errorId={`${uid}-err`}>{box}</Field> : box}
       {open && createPortal(
         <div ref={panel} className="wiz-member__panel" style={pos} onKeyDown={onPanelKey}>

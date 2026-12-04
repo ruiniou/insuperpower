@@ -68,7 +68,7 @@ function LiveSide() {
   const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="side-demo">
-      <SideBar collapsible items={sideItems} value={v} onSelect={setV} logo="ISP" collapsed={collapsed} onToggle={setCollapsed} user={{ name: 'Jian Ju', email: 'jian.ju@taimei.com' }} />
+      <SideBar collapsible items={sideItems} value={v} onSelect={setV} logo="ISP" collapsed={collapsed} onToggle={setCollapsed} user={{ name: 'Jian Ju', email: 'jian.ju@taimei.com', showAvatar: false }} />
       <div className="side-demo__main">
         <div className="side-demo__hdr">{collapsed && <SideBarToggle onClick={() => setCollapsed(false)} />}<span>页头（收起后展开按钮在这里）</span></div>
       </div>
@@ -112,7 +112,7 @@ export function NavSections() {
       </Sec>
       <Sec id="n-side" title="导航 · SideBar（原型外壳）+ Side Bar Tabs（主库）" nodes="14:2426 19:411" meta="外壳、折叠按钮位置、内容取自交付包原型：圆角 16 卡片、宽 170、Logo 行右侧折叠、收起后展开按钮在页头、分组 Recent events、用户在底部；导航项为主库 Side Bar Tabs（高 40、项间距 4）" cols={380}>
         <Cell label="可交互：点折叠，再点页头展开按钮"><LiveSide /></Cell>
-        <Cell label="固定展开（collapsible=false，原型的非 Review 页面）"><div style={{ height: 420, display: 'flex' }}><SideBar items={nav} logo="ISP" footerItems={[{ icon: 'ri-settings-3-line', label: 'Configuration' }]} user={{ name: 'Jian Ju', email: 'jian.ju@taimei.com' }} /></div></Cell>
+        <Cell label="固定展开（collapsible=false，原型的非 Review 页面）"><div style={{ height: 420, display: 'flex' }}><SideBar items={nav} logo="ISP" footerItems={[{ icon: 'ri-settings-3-line', label: 'Configuration' }]} user={{ name: 'Jian Ju', email: 'jian.ju@taimei.com', showAvatar: false }} /></div></Cell>
         {(['unselected', 'hover', 'selected'] as const).map((s) => (
           <Cell key={s} label={`Side Bar Tabs · ${s} · 带文字`}><div style={{ width: 138 }}><SideBarTabs state={s} label="Home" icon="ri-home-5-line" /></div></Cell>
         ))}

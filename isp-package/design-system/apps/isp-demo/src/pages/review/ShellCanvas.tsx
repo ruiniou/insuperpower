@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button, Dropdown, IconButton, PanelHead, PopoverMenu, ZoomControl, type PopoverMenuItem } from '@wiz/react';
-import { FMTS, FMT_RE, cellText, dispLabel, popName, hasDecimals, moveRows, reqOf, stepDec, typeLabel, type Issue, type PopKey, type SCol, type SFoot, type SRow, type ShellDoc } from './shellModel';
+import { cellParts, cellScopes, footTarget, rowName, FMTS, FMT_RE, cellText, dispLabel, popName, hasDecimals, moveRows, reqOf, stepDec, typeLabel, type Issue, type PopKey, type SCol, type SFoot, type SRow, type ShellDoc } from './shellModel';
 import { ConditionPop, FootScopePop, PopulationPop } from './ShellDefPop';
 import type { ShellHist, ShellLocate } from './shellStore';
 import { wordDiff } from './wordDiff';
@@ -180,21 +180,28 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     </div>
   );
 
-  // ---- 脚注编号：只给指定作用范围的脚注编号，标在对应行名或列头上 ----
-  const scoped = foots.filter((f) => f.scope !== 'all' && (rows.some((r) => r.id === f.scope) || cols.some((c) => c.id === f.scope)));
+  // ---- 脚注编号：只给指定作用范围的脚注编号，标在对应行名、列头、单元格或成分上 ----
+  const scoped = foots.filter((f) => f.scope !== 'all' && footTarget(doc, f.scope));
   const markOf = (f: SFoot) => scoped.indexOf(f) + 1;
   const supOf = (id: string) => scoped.filter((f) => f.scope === id).map(markOf).join(',');
-  /** 脚注可关联的位置：整份输出，或某个变量块（Table）/ 字段（Listing） */
-  const scopeOptions = [{ value: 'all', label: 'Whole output' }, ...(listing
-    ? cols.map((c) => ({ value: c.id, label: 'Field: ' + c.label }))
-    : rows.filter((r) => r.kind === 'group').map((r) => ({ value: r.id, label: dispLabel(r) })))];
+  /** 编号上标；选中对应脚注时高亮，指出它注的是哪里 */
+  const supEl = (id: string) => { const t = supOf(id); return t ? <sup className={scoped.some((f) => f.scope === id && sel === 'foot:' + f.id) ? 'is-on' : undefined}>{t}</sup> : null; };
+  /** 脚注可关联的位置；单元格项只列脚注当前所在的那一格，改挂别的格从那一格发起 */
+  const scopeOptions = (cur: string) => {
+    const [, rid, cid] = cur.startsWith('cell:') ? cur.split(':') : [];
+    const cr = rows.find((r) => r.id === rid), cc = cols.find((x) => x.id === cid);
+    return [{ value: 'all', label: 'Whole output' },
+      ...rows.map((r) => ({ value: r.id, label: (r.kind === 'group' ? 'Block: ' : 'Row: ') + rowName(r, rows) })),
+      ...cols.map((x) => ({ value: x.id, label: (listing ? 'Field: ' : 'Column: ') + x.label })),
+      ...(cr && cc ? cellScopes(cr, cc, rows) : [])];
+  };
   /** 从对象发起加注：新脚注直接关联到该对象并进入编辑 */
   const addFoot = (scope: string) => {
     const nf: SFoot = { id: ed.newId('f'), text: 'New footnote', scope, basis: 'human', reason: 'Manually added' };
     ed.commit({ ...doc, foots: [...foots, nf] }, 'foot:' + nf.id, true);
   };
   const footMenu = (f: SFoot): PopoverMenuItem[] => [
-    { label: 'Change scope', icon: 'ri-focus-3-line', onClick: () => openDef('foot:' + f.id, 'foot:' + f.id) },
+    { label: 'Scope and type', icon: 'ri-focus-3-line', onClick: () => openDef('foot:' + f.id, 'foot:' + f.id) },
     { label: 'Delete footnote', icon: 'ri-delete-bin-line', danger: true, onClick: () => ed.commit({ ...doc, foots: foots.filter((x) => x.id !== f.id) }, null) },
   ];
 
@@ -214,10 +221,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     };
     const del = () => ed.commit({ ...doc, rows: r.kind === 'group' ? rows.filter((x) => x.id !== r.id && x.of !== r.id) : rows.filter((x) => x.id !== r.id) }, null);
     return [
-      ...(r.kind === 'group' ? [
-        { label: r.condition ? 'Edit condition' : 'Add condition', icon: 'ri-filter-3-line', group: 'def', onClick: () => openDef(r.id, r.id) },
-        { label: 'Add footnote', icon: 'ri-sticky-note-add-line', group: 'def', onClick: () => addFoot(r.id) },
-      ] : []),
+      ...(r.kind === 'group' ? [{ label: r.condition ? 'Edit condition' : 'Add condition', icon: 'ri-filter-3-line', group: 'def', onClick: () => openDef(r.id, r.id) }] : []),
+      { label: 'Add footnote', icon: 'ri-sticky-note-add-line', group: 'def', onClick: () => addFoot(r.id) },
       { label: 'Move up', icon: 'ri-arrow-up-s-line', disabled: !up, onClick: () => up && ed.commit({ ...doc, rows: up }, r.id) },
       { label: 'Move down', icon: 'ri-arrow-down-s-line', disabled: !down, onClick: () => down && ed.commit({ ...doc, rows: down }, r.id) },
       { label: 'Insert row below', icon: 'ri-insert-row-bottom', onClick: insert },
@@ -226,7 +231,10 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     ];
   };
   const setCell = (r: SRow, c: SCol, v: string) => ed.live({ ...doc, rows: rows.map((x) => (x.id === r.id ? { ...x, vals: { ...x.vals, [c.id]: v } } : x)) });
-  const setLabel = (r: SRow, v: string) => ed.live({ ...doc, rows: rows.map((x) => (x.id === r.id ? { ...x, label: v } : x)) });
+  /** 改行名；待定的占位行（如 "Category levels TBD"）被改名即视为人工已决定，变为普通分类行 */
+  const setLabel = (r: SRow, v: string) => ed.live({ ...doc, rows: rows.map((x) => (x.id !== r.id ? x : x.basis === 'unknown'
+    ? { ...x, label: v, basis: 'human', reason: 'Decided in the Shell', unknown: undefined, cell: 'cat' }
+    : { ...x, label: v })) });
   const pickRow = (r: SRow) => { if (sel !== r.id) ed.select(r.id, nodeRefs(r)); };
   const nodeRefs = (r: SRow) => (r.kind === 'rec' ? ['P183'] : r.req || rows.find((x) => x.id === r.of)?.req ? ['P181'] : []);
 
@@ -235,7 +243,7 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
     const at = cols.indexOf(c) + 1;
     const add = (nc: SCol) => ed.commit({ ...doc, cols: [...cols.slice(0, at), nc, ...cols.slice(at)] }, 'col:' + nc.id);
     return [
-      ...(listing ? [{ label: 'Add footnote', icon: 'ri-sticky-note-add-line', group: 'def', onClick: () => addFoot(c.id) }] : []),
+      { label: 'Add footnote', icon: 'ri-sticky-note-add-line', group: 'def', onClick: () => addFoot(c.id) },
       { label: 'Insert column to the right', icon: 'ri-insert-column-right', onClick: () => add({ id: ed.newId('c'), label: 'New column', kind: listing ? 'field' : 'arm', basis: 'human', reason: 'Manually added' }) },
       { label: 'Duplicate column', icon: 'ri-file-copy-line', onClick: () => {
         const nc: SCol = { ...c, id: ed.newId('c'), label: c.label + ' (copy)', kind: c.kind === 'total' ? 'arm' : c.kind, basis: 'human', reason: 'Copied from ' + c.label };
@@ -324,13 +332,13 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
           <div className="rv-paper__hrow">
             {!listing && <span className="rv-paper__lb" />}
             {cols.map((c) => {
-              const nid = 'col:' + c.id, on = sel === nid, ed1 = editing === nid, sup = supOf(c.id);
+              const nid = 'col:' + c.id, on = sel === nid, ed1 = editing === nid;
               return (
                 <div key={c.id} data-col={c.id} {...cmAttrs(cm, 'column', c.id, 'Column › ' + c.label)} onMouseEnter={commenting ? () => setHoverCol(c.id) : undefined} onMouseLeave={commenting ? () => setHoverCol(null) : undefined} className={'rv-paper__hc' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !ed1) ed.startEdit(nid); else if (!on) ed.select(nid, c.basis === 'human' ? [] : [listing ? 'P183' : 'P180']); }}>
                   {canEdit && !ed1 && <Handle axis="col" label={'Column actions for ' + c.label} items={colMenu(c)} on={on} onOpen={() => ed.select(nid)} />}
                   {ed1
                     ? <Fld ed={ed} value={c.label} label="Column title" required="Enter a column title" onChange={(v) => ed.live({ ...doc, cols: cols.map((x) => (x.id === c.id ? { ...x, label: v } : x)) })} />
-                    : <span>{c.label}{sup && <sup>{sup}</sup>}{c.kind !== 'field' && <><br />(N=xx)</>}</span>}
+                    : <span>{c.label}{supEl(c.id)}{c.kind !== 'field' && <><br />(N=xx)</>}</span>}
                 </div>
               );
             })}
@@ -343,7 +351,6 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
             const labelOp = textOp('row', r.id);
             const on = sel === r.id, labelEd = editing === r.id;
             const cls = ['rv-paper__row', r.kind === 'group' && 'is-group', r.bold && 'is-b', r.align && r.align !== 'center' && 'is-al-' + r.align[0], on && 'is-sel', added && 'is-added', issueNodes.has(r.id) && 'is-issue'].filter(Boolean).join(' ');
-            const sup = supOf(r.id);
             return (
               <Fragment key={r.id}>
               <div id={'row-' + r.id} className={cls} {...cmAttrs(cm, 'row', r.id, rowLabel(r))} onClick={() => pickRow(r)}>
@@ -354,8 +361,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
                     {labelEd ? <Fld ed={ed} value={r.label} label="Row label" required="Enter a row label" onChange={(v) => setLabel(r, v)} />
                       : r.kind === 'group'
                         ? <>{r.label}{(r.condition || defOpen === r.id) && ' '}<ConditionPop cond={r.condition ?? ''} sapCond={reqOf(r.req)?.cond} rowLabel={r.label} outNo={out.no} canEdit={canEdit}
-                            subRows={rows.filter((x) => x.of === r.id).length} open={defOpen === r.id} onOpenChange={(o) => openDef(o ? r.id : null, r.id)} onApply={(c) => applyCond(r, c)} />{sup && <sup>{sup}</sup>}</>
-                        : <>{labelOp ? <DiffText before={labelOp.before} after={dispLabel(r)} /> : dispLabel(r)}{sup && <sup>{sup}</sup>}</>}
+                            subRows={rows.filter((x) => x.of === r.id).length} open={defOpen === r.id} onOpenChange={(o) => openDef(o ? r.id : null, r.id)} onApply={(c) => applyCond(r, c)} />{supEl(r.id)}</>
+                        : <>{labelOp ? <DiffText before={labelOp.before} after={dispLabel(r)} /> : dispLabel(r)}{supEl(r.id)}</>}
                   </span>
                 )}
                 {cols.map((c) => {
@@ -363,7 +370,13 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
                   const cid = `cell:${r.id}:${c.id}`, cellEd = editing === cid, t = cellText(r, c, rows);
                   return (
                     <span key={c.id} className={'rv-paper__ce' + (fmtOp ? ' is-reformatted' : '')} title={fmtOp ? `Decimals ${fmtOp.before} → ${fmtOp.after}` : undefined} onClick={(e) => { if (on && canEdit && !cellEd) { stop(e); ed.startEdit(cid); } }}>
-                      {cellEd ? <Fld ed={ed} value={t} label={`Value of ${dispLabel(r) || 'record'}, ${c.label}`} onChange={(v) => setCell(r, c, v)} /> : t || ' '}
+                      {cellEd ? <Fld ed={ed} value={t} label={`Value of ${dispLabel(r) || 'record'}, ${c.label}`} onChange={(v) => setCell(r, c, v)} />
+                        : <>{t ? cellParts(r, c, rows).map((p, i) => <Fragment key={i}>{p}{i % 2 === 1 && supEl(`${cid}:${(i - 1) / 2}`)}</Fragment>) : ' '}{supEl(cid)}</>}
+                      {canEdit && !cellEd && (
+                        <button type="button" className="rv-paper__cefn" aria-label={`Add footnote to ${rowName(r, rows)}, ${c.label}`} title="Add footnote" onClick={(e) => { stop(e); addFoot(cid); }}>
+                          <i className="ri-sticky-note-add-line" aria-hidden="true" />
+                        </button>
+                      )}
                     </span>
                   );
                 })}
@@ -379,8 +392,8 @@ export function ShellCanvas({ ed, zoom, setZoom, leading, onUndo, onRedo, onConf
               return (
                 <div key={f.id} id={'fn-' + f.id} {...cmAttrs(cm, 'footnote', f.id, 'Footnote › ' + f.text)} className={'rv-paper__fn rv-nd' + (on ? ' is-sel' : '')} onClick={() => { if (on && canEdit && !fe) ed.startEdit(nid); else if (!on) ed.select(nid); }}>
                   {canEdit && !fe && <Handle axis="row" label="Footnote actions" items={footMenu(f)} on={on} onOpen={() => ed.select(nid)} />}
-                  {canEdit && <FootScopePop scope={scopeOptions.some((o) => o.value === f.scope) ? f.scope : 'all'} options={scopeOptions} outNo={out.no} open={defOpen === nid}
-                    onOpenChange={(o) => openDef(o ? nid : null, nid)} onApply={(v) => { ed.commit({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, scope: v } : x)) }, nid); setDefOpen(null); }} />}
+                  {canEdit && <FootScopePop scope={footTarget(doc, f.scope) ? f.scope : 'all'} kind={f.kind ?? 'display'} options={scopeOptions(f.scope)} outNo={out.no} open={defOpen === nid}
+                    onOpenChange={(o) => openDef(o ? nid : null, nid)} onApply={(scope, kind) => { ed.commit({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, scope, kind } : x)) }, nid); setDefOpen(null); }} />}
                   {fe ? <Fld ed={ed} value={f.text} label="Footnote" required="Enter footnote text, or delete the footnote" onChange={(v) => ed.live({ ...doc, foots: foots.map((x) => (x.id === f.id ? { ...x, text: v } : x)) })} /> : <>{mk > 0 && mk + ') '}{textOp('foot', f.id) ? <DiffText {...textOp('foot', f.id)!} /> : f.text}</>}
                 </div>
               );

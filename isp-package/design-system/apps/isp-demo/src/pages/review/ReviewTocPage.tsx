@@ -79,7 +79,7 @@ export function ReviewTocPage({ eid }: { eid: string }) {
       <div className="rv-work" ref={work}>
         <Pane open={outlineOpen} width={w.outline} dragging={dragging}>
             <aside className="rv-ol" aria-label="Outline">
-              <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="medium" aria-label="Close Outline" title="Close Outline" onClick={() => patchToc(eid, { outlineOpen: false })} />} />
+              <PanelHead title="Outline" actions={<IconButton icon="ri-close-line" size="small" aria-label="Close Outline" title="Close Outline" onClick={() => patchToc(eid, { outlineOpen: false })} />} />
               <div className="rv-ol__filter"><OutlineFilter options={filterOpts} value={ui.filter} onChange={(v) => patchToc(eid, { filter: v as TocFilter })} aria-label="Outline filter" /></div>
               <div className="rv-ol__body">
                 {rows.map(({ c, items }) => {
@@ -97,14 +97,14 @@ export function ReviewTocPage({ eid }: { eid: string }) {
                     </OutlineGroup>
                   );
                 })}
-                {ui.filter !== 'all' && !all.some(keep) && <EmptyState title="No matching outputs" />}
+                {ui.filter !== 'all' && !all.some(keep) && <EmptyState title="No outputs match this filter" description="Select All to see every output in the Outline." />}
               </div>
             </aside>
         </Pane>
         {outlineOpen && <Splitter size={0} value={w.outline} min={180} max={320} aria-label="Resize Outline" onResize={(d) => resize('outline', d)} onResizeStart={() => setDragging(true)} onResizeEnd={() => setDragging(false)} />}
         <section className="rv-sap" id="sap-main" aria-label="SAP" ref={sap}>
           <PanelHead
-            leading={!outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="medium" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchToc(eid, { outlineOpen: true }); }} /> : undefined}
+            leading={!outlineOpen ? <IconButton icon="ri-menu-unfold-line" size="small" aria-label="Open Outline" title="Open Outline" onClick={() => { nav?.closeCopilot(); patchToc(eid, { outlineOpen: true }); }} /> : undefined}
             icon="ri-file-text-line" iconLabel={'SAP ' + SAP_FILE} title={`§${SECTION.no} ${SECTION.title}`} meta={`${reviewedN} / ${OUTPUTS.length} Reviewed`}
             actions={<>
               <Switch size="small" label="Show citations" checked={ui.cites} onChange={(v) => patchToc(eid, { cites: v })} />

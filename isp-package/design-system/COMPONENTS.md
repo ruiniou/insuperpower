@@ -1,5 +1,7 @@
 # 组件清单
 
+表单必填星号紧随字段名右侧，与末词一起换行；可选字段与必填字段的标签左对齐。
+
 下拉菜单和选择器的触发箭头始终向下。表示内容折叠或层级展开的箭头随状态即时切换方向，无旋转过渡。
 
 源码：`packages/react/src/<组件名>/`（`.tsx` 含 Props 类型、`.css`、`.test.tsx`），入口 `packages/react/src/index.ts`；ISP 独有组件在 `packages/isp/src/<组件名>/`。同一行里 `/` 后的导出在第一个名字的目录里，例外已注明。**Props 以源码为准，本表只用来找组件。** 使用前引入 `tokens.css`、`remixicon.css`、`@wiz/react/dist/style.css`。
@@ -53,7 +55,7 @@
 | Select | 单选下拉 | 稳定 |
 | MultiSelect | 多选下拉 | 稳定 |
 | MemberSelect | 可搜索的单选成员选择器：面板顶部可搜索。ISP 业务入口用 `showAvatar={false}` 隐藏触发器和选项的头像；`variant="inline"` 无边框无箭头，悬停才显底色，并向单元格内边距悬挂使内容与列头左对齐，用于表格单元格（Event Owner 交接）。面板挂到 body，不被表格裁切（移植自 Atlas MemberSingleSelect） | 无 Wiz 稿 |
-| Search | 搜索框用 Body 2（13 px）；默认高 40 px，`size="compact"` 高 32 px；`collapsible` 可收成图标按钮，点击展开（新增能力无 Wiz 稿） | 稳定 |
+| Search | 搜索框用 Body 2（13 px）；默认高 40 px，`size="compact"` 高 32 px；框内放大镜仅作提示，不响应点击或获得焦点；`collapsible` 可收成图标按钮，点击展开（新增能力无 Wiz 稿） | 稳定 |
 | Checkbox | 复选框 | 稳定 |
 | Radio | 单选框 | 稳定 |
 | Switch | 开关 | 稳定 |

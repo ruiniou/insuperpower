@@ -28,8 +28,7 @@ export function Field({ label, required, error, size = 'medium', htmlFor, errorI
     <div className={cx('wiz-field', `wiz-field--${size}`, className)}>
       {label != null && (
         <label className="wiz-field__title" htmlFor={htmlFor}>
-          {required && <span className="wiz-field__star" aria-hidden="true">*</span>}
-          <span>{label}</span>
+          {label}{required && <span className="wiz-field__star" aria-hidden="true">&nbsp;*</span>}
         </label>
       )}
       {children}

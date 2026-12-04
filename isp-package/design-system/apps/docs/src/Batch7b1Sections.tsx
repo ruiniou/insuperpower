@@ -20,7 +20,7 @@ const cols: TableColumn[] = [
   { key: 'id', header: 'Study ID', width: 120 },
   { key: 'name', header: 'Study Name' },
   { key: 'st', header: 'Status', width: 110, render: (v) => <Status variant="style2" tone={v === 'Active' ? 'green' : 'grey'}>{v}</Status> },
-  { key: 'o', header: 'Owner', width: 140, render: (v) => <span className="row" style={{ gap: 6 }}><Avatar size={20} color="brand-blue" initials={String(v).slice(0, 2)} />{v}</span> },
+  { key: 'o', header: 'Owner', width: 140 },
 ];
 const rows = [
   { id: 'STU-001', name: 'Phase II oncology', st: 'Active', o: 'Wang Jun' },

@@ -17,7 +17,7 @@ export interface SearchProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   collapsible?: boolean;
   /** collapsible 的初始展开状态 */
   defaultExpanded?: boolean;
-  /** 点击右侧搜索按钮或在输入框内按 Enter 触发 */
+  /** 在输入框内按 Enter 触发 */
   onSearch?: () => void;
 }
 
@@ -56,9 +56,7 @@ export const Search = forwardRef<HTMLInputElement, SearchProps>(function Search(
       <input {...rest} ref={setRef} type="search" className="wiz-search__input" placeholder={placeholder} disabled={disabled}
         autoFocus={collapsible && open && !defaultExpanded}
         onChange={(e) => { setTyped(e.target.value); onChange?.(e); }} onKeyDown={keyDown} onBlur={blur} />
-      <button type="button" className="wiz-search__btn" aria-label="Search" disabled={disabled} onClick={onSearch}>
-        <i className="ri-search-line" aria-hidden="true" />
-      </button>
+      <i className="wiz-search__icon ri-search-line" aria-hidden="true" />
     </div>
   );
 });

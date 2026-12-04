@@ -6,7 +6,9 @@ button { font-family: inherit; }
 
 .app { box-sizing: border-box; display: flex; gap: 0; width: 100%; height: 100vh; padding: var(--wiz-spacing-sm); background: var(--wiz-color-page); }
 .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; border-radius: var(--wiz-radius-lg); background: var(--wiz-color-surface); box-shadow: var(--wiz-shadow-button); }
-.app-hdr { box-sizing: border-box; height: 48px; padding: 0 var(--wiz-spacing-lg); display: flex; align-items: center; justify-content: space-between; flex: none; border-bottom: 1px solid var(--wiz-grey-30); }
+.app-hdr { box-sizing: border-box; height: 48px; padding: 0 var(--wiz-spacing-sm) 0 var(--wiz-spacing-lg); display: flex; align-items: center; justify-content: space-between; flex: none; border-bottom: 1px solid var(--wiz-grey-30); }
+.app-hdr[data-leading-button] { padding-inline-start: var(--wiz-spacing-sm); }
+.app-hdr[data-leading-button='back'] { padding-inline-start: var(--wiz-spacing-xs); }
 .app-acts { display: flex; align-items: center; gap: var(--wiz-spacing-sm); }
 .app-tabs { flex: none; }
 .app-tabs { --wiz-tabs-padding: 0 var(--wiz-spacing-lg); }
@@ -90,6 +92,11 @@ button { font-family: inherit; }
 
 /* Study 页头：盲态标签、职责切换（Demo 用） */
 .app-crumb { display: flex; align-items: center; gap: var(--wiz-spacing-sm); min-width: 0; }
+/* Match visible icon gaps while preserving each button’s full hit area. */
+.app-hdr[data-leading-button='sidebar'] .app-crumb { column-gap: var(--wiz-spacing-md); }
+.app-hdr[data-leading-button='sidebar'] .app-crumb[data-has-back] { column-gap: 0; }
+.app-hdr[data-leading-button='sidebar'] .app-crumb[data-has-back] > .wiz-breadcrumb { margin-inline-start: var(--wiz-spacing-sm); }
+
 .app-side { position: relative; display: flex; flex: 1; min-height: 0; height: 100%; }
 /* Copilot 与主面板之间的 Splitter：零宽，线居中在 8px 间隙里 */
 .app-sp { position: relative; left: var(--wiz-spacing-xs); flex: none; width: 0; align-self: stretch; z-index: 10; display: flex; }

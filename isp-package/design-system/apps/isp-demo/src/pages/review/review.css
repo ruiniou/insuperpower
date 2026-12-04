@@ -125,6 +125,10 @@
 .rv-paper__row.is-al-r .rv-paper__ce { text-align: right; }
 .rv-paper__ce { flex: 1 1 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-paper sup { font-size: 0.75em; margin-left: 1px; }
+.rv-paper sup.is-on { padding: 0 2px; border-radius: var(--wiz-radius-xs); background: var(--wiz-brand-blue-70); color: var(--wiz-color-on-primary); }
+.rv-paper__ce { position: relative; }
+.rv-paper__cefn { position: absolute; top: 0; right: 0; display: inline-flex; padding: 1px 2px; border: 0; border-radius: var(--wiz-radius-xs); background: var(--wiz-main-white); box-shadow: var(--wiz-shadow-button); color: var(--wiz-color-text-secondary); font-size: 12px; line-height: 1; cursor: pointer; opacity: 0; }
+.rv-paper__ce:hover > .rv-paper__cefn, .rv-paper__cefn:focus-visible { opacity: 1; }
 /* 有 Review point 的对象：左侧黄点 */
 .rv-paper__row.is-issue::before, .rv-paper__tt.is-issue::before { content: ''; position: absolute; left: -34px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: var(--wiz-radius-full); background: var(--wiz-yellow-50); }
 /* 行、列手柄（参考 Notion）：行在左侧居中、列在列头顶边居中；悬停出现，选中或菜单打开时为蓝底 */
@@ -178,8 +182,6 @@
 .rv-sb__iss:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: -2px; }
 .rv-sb__fixes { display: flex; flex-direction: column; gap: var(--wiz-spacing-sm); }
 .rv-sb__fix { display: flex; flex-direction: column; align-items: flex-start; gap: var(--wiz-spacing-sm); padding: var(--wiz-spacing-md); border-radius: var(--wiz-radius-sm); background: var(--wiz-grey-10); }
-.rv-sb__lv { display: flex; align-items: flex-end; gap: var(--wiz-spacing-sm); width: 100%; }
-.rv-sb__lv .wiz-field { flex: 1; }
 .rv-sb__muted { display: block; color: var(--wiz-grey-80); }
 .rv-sb__warn { display: block; margin-top: var(--wiz-spacing-xs); color: var(--wiz-yellow-90); }
 .rv-sb__src { display: flex; flex-direction: column; gap: 2px; }
@@ -216,6 +218,8 @@
 .rv-def__trigger:focus-visible { outline: 2px solid var(--wiz-agent-brand); outline-offset: 1px; border-radius: var(--wiz-radius-xs); }
 .rv-def__trigger.is-ghost { color: var(--wiz-color-text-muted); font-weight: var(--wiz-font-weight-regular); }
 .rv-def__anchor { display: inline-block; width: 0; }
+/* 脚注行的范围弹层只有空锚点：脱离文档流，否则在脚注上方多撑一行 */
+.rv-paper__fn > .rv-def { position: absolute; left: 0; bottom: 0; }
 /* 浮层：相对触发文字定位，边缘检测由 useEdgeFit 处理；重置纸面的等宽字体与居中 */
 .rv-def__float { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: var(--wiz-spacing-xs); font-family: var(--wiz-text-body-2-family); font-size: var(--wiz-text-body-2-size); font-weight: var(--wiz-font-weight-regular); letter-spacing: var(--wiz-text-body-2-letter-spacing); line-height: var(--wiz-font-line-height-normal); text-align: left; white-space: normal; color: var(--wiz-color-text-primary); cursor: default; }
 .rv-def__float .wiz-popover { box-shadow: var(--wiz-shadow-popover); }
@@ -229,7 +233,7 @@
 .rv-hdr__acts .rv-cm-btn.is-on, .rv-hdr__acts .rv-cm-btn.is-on:hover { background: var(--wiz-alpha-black-8); color: var(--wiz-color-text-primary); }
 .rv-sh-mid { position: relative; }
 /* 模式中：隐藏原选中框、选中底色、行列手柄与加脚注入口，避免与虚线框打架 */
-.rv-cm .rv-paper__frame, .rv-cm .rv-sh__handle, .rv-cm .rv-paper__add { display: none; }
+.rv-cm .rv-paper__cefn, .rv-cm .rv-paper__frame, .rv-cm .rv-sh__handle, .rv-cm .rv-paper__add { display: none; }
 .rv-cm .rv-paper .is-sel { background: transparent; }
 /* 批注光标：只在可选区域；--rv-cm-cursor 由脚本按 Token 生成（品牌蓝实心气泡、白色描边），crosshair 兜底 */
 .rv-cm .rv-paper, .rv-cm .rv-paper *, .rv-cm [data-cm], .rv-cm [data-cm] * { cursor: var(--rv-cm-cursor, crosshair); }

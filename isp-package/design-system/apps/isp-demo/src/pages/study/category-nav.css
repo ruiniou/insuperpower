@@ -5,6 +5,9 @@
 .cat-nav__group:first-child .cat-nav__group-label { padding-top: 0; }
 .cat-nav__group { margin-bottom: var(--wiz-spacing-sm); }
 .cat-nav__group-label { padding: var(--wiz-spacing-sm) var(--wiz-spacing-sm) 4px; font-size: var(--wiz-text-caption-size); color: var(--wiz-color-text-muted); font-weight: 600; }
+.cat-nav .wiz-sidebar-tab__text { flex: 1; display: flex; align-items: baseline; justify-content: space-between; }
+.cat-nav__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cat-nav .app-lcn { flex: none; }
 .cat-nav .wiz-sidebar-tab { width: 100%; justify-content: flex-start; }
 .cat-layout__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cat-layout__main .page-scroll { flex: 1; min-height: 0; }
