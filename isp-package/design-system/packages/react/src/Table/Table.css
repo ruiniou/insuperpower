@@ -74,6 +74,8 @@
 .wiz-table--plain .wiz-table__th::after, .wiz-table--plain .wiz-table__th:not(:last-child)::after, .wiz-table--plain .wiz-table__resize { display: none; }
 .wiz-table--plain .wiz-table__th:first-child, .wiz-table--plain .wiz-table__td:first-child { padding-left: var(--wiz-table-edge-padding); }
 .wiz-table--plain .wiz-table__th:last-child, .wiz-table--plain .wiz-table__td:last-child { padding-right: var(--wiz-table-edge-padding); }
+/* 勾选列作首列时，列宽要把首列内缩算进去，否则 32px 的复选框会被挤出单元格 */
+.wiz-table--plain .wiz-table__col-sel, .wiz-table--plain .wiz-table__th--sel, .wiz-table--plain .wiz-table__td--sel { width: calc(32px + var(--wiz-table-edge-padding)); }
 
 /* 分组行 / 高亮行 */
 .wiz-table__group > td { height: 32px; box-sizing: border-box; padding: 0 var(--wiz-table-edge-padding, var(--wiz-spacing-md)); background: var(--wiz-grey-10); border-bottom: 1px solid var(--wiz-grey-30); font-size: var(--wiz-text-caption-size); font-weight: var(--wiz-font-weight-medium); color: var(--wiz-color-text-secondary); }

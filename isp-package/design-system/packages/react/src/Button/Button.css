@@ -28,7 +28,8 @@
 /* Primary */
 .wiz-button--primary { background: var(--wiz-brand-blue-70); color: var(--wiz-main-white); }
 .wiz-button--primary:hover:not(:disabled), .wiz-button--primary.is-hover { background: var(--wiz-brand-blue-60); }
-.wiz-button--primary.is-disabled > * { opacity: 0.3; }
+/* 禁用换色而非降透明度；loading 保留蓝底 */
+.wiz-button--primary:disabled:not(.is-loading) { background: var(--wiz-grey-30); border-color: var(--wiz-grey-40); color: var(--wiz-color-text-disabled); box-shadow: none; }
 .wiz-button--primary.is-loading { cursor: progress; }
 
 /* Secondary */

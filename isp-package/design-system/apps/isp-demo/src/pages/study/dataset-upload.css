@@ -1,0 +1,45 @@
+.ds-upload__files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wiz-spacing-sm);
+  min-width: 0;
+}
+
+.ds-upload__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--wiz-spacing-sm);
+}
+
+.ds-upload__toolbar > .wiz-field {
+  width: 200px;
+}
+
+.ds-upload__more {
+  margin-left: auto;
+}
+
+.ds-upload__table.wiz-table--plain {
+  --wiz-table-edge-padding: 0px;
+  /* 行内是表单控件、整行不可点击，不给悬停底色 */
+  --wiz-table-row-hover-bg: var(--wiz-main-white);
+}
+
+/* 窄窗口：保住 Dataset 列宽，表格横向滚动 */
+@media (max-width: 1000px) {
+  .ds-upload__table { overflow-x: auto; }
+  .ds-upload__table .wiz-table__grid { min-width: 880px; }
+}
+
+.ds-upload__cell {
+  display: grid;
+  gap: var(--wiz-spacing-xs);
+  min-width: 0;
+}
+
+.ds-upload__item {
+  display: grid;
+  gap: var(--wiz-spacing-sm);
+  padding-top: var(--wiz-spacing-sm);
+  border-top: 1px solid var(--wiz-color-border-light);
+}

@@ -105,14 +105,14 @@ export function createSeed(): Database {
   db.datasetPackages.push(
     pkg('PKG-RD-001', 'STU-001', 'RawData intake batch 1', 'RawData', 'Dummy', [mb('DEMOG_RAW', 'C01'), mb('LAB_RAW', 'C01')], '2026-10-08T09:00', 'Li Wei'),
     pkg('PKG-RD-002', 'STU-001', 'RawData intake PROD', 'RawData', 'PROD', [mb('DEMOG_RAW', 'C01', 'unblinded', '2026-10-26')], '2026-10-26T10:00', 'Wang Fang'),
-    pkg('PKG-SD-001', 'STU-001', 'SDTM dummy v2', 'SDTM', 'Dummy', [mb('DM', 'C02'), mb('AE', 'C02'), mb('LB', 'C01'), mb('VS', 'C01')], '2026-10-21T09:00', 'Li Wei'),
-    pkg('PKG-SD-002', 'STU-001', 'SDTM synthetic', 'SDTM', 'Synthetic', [mb('DM'), mb('AE')], '2026-10-24T09:00', 'Chen Yu'),
+    pkg('PKG-SD-001', 'STU-001', 'SDTM dummy v2', 'SDTM', 'Dummy', [{ ...mb('DM', 'C02'), specVersionId: 'A5:1' }, { ...mb('AE', 'C02'), specVersionId: 'A5:1' }, mb('LB', 'C01'), mb('VS', 'C01')], '2026-10-21T09:00', 'Li Wei'),
     pkg('PKG-SD-003', 'STU-001', 'SDTM PROD batch B-0412', 'SDTM', 'PROD', [mb('DM', undefined, 'unblinded', '2026-10-27')], '2026-10-27T09:00', 'Wang Fang'),
     pkg('PKG-AD-001', 'STU-001', 'ADaM dummy v1', 'ADaM', 'Dummy', [mb('ADSL', 'C02'), mb('ADAE'), mb('ADLB')], '2026-10-28T09:00', 'Li Wei'),
-    pkg('PKG-AD-002', 'STU-001', 'ADaM synthetic', 'ADaM', 'Synthetic', [mb('ADSL')], '2026-10-25T09:00', 'Chen Yu'),
     pkg('PKG-AD-003', 'STU-001', 'ADaM PROD batch B-0412', 'ADaM', 'PROD', [mb('ADSL', undefined, 'unblinded', '2026-10-28')], '2026-10-28T09:00', 'Wang Fang'),
     pkg('PKG-SD-004', 'STU-002', 'SDTM interim PROD', 'SDTM', 'PROD', [mb('DM', undefined, 'blinded', '2026-10-25')], '2026-10-25T09:00', 'Zhao Min'),
   );
+
+  db.datasetPackages.find((p) => p.id === 'PKG-SD-001')!.eventIds = ['EVT-001'];
 
   const events: EventRec[] = [
     {

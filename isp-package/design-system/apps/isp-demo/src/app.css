@@ -259,3 +259,24 @@ a.delete-study-blocker-row:hover { background: var(--wiz-alpha-black-8); }
 
 .app-copilot-btn.has-dot { position: relative; }
 .app-copilot-btn.has-dot::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: var(--wiz-radius-full); background: var(--wiz-red-50); }
+
+/* Dataset Package 抽屉 */
+.ds-drawer__tabs { display: flex; align-items: center; height: 48px; padding: 0 calc(var(--wiz-spacing-lg) - var(--wiz-spacing-sm)); }
+.ds-drawer__body { padding: var(--wiz-spacing-sm) var(--wiz-spacing-lg) var(--wiz-spacing-xl); }
+.ds-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--wiz-spacing-sm); margin-bottom: var(--wiz-spacing-sm); }
+.ds-section-head h3 { margin: 0; }
+.ds-drawer__title { display: flex; flex-direction: column; min-width: 0; }
+.ds-drawer__title small { font-size: var(--wiz-text-caption-size); font-weight: var(--wiz-font-weight-regular); }
+.ds-member { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; }
+.ds-member .wiz-button { min-width: 0; max-width: 100%; height: auto; padding: 0; }
+/* 抽屉内表格与区块标题左右对齐，不做页面级的首尾内缩 */
+.ds-members.wiz-table--plain { flex: none; --wiz-table-edge-padding: 0px; }
+
+/* History 行不可点击，不给悬停底色；说明完整换行显示 */
+.ds-history.wiz-table--plain { --wiz-table-row-hover-bg: var(--wiz-main-white); }
+.ds-history__wrap { overflow-wrap: anywhere; line-height: var(--wiz-font-line-height-relaxed); }
+
+/* 窗口窄、抽屉被压缩时表格横向滚动，不挤压列 */
+.ds-members-scroll { overflow-x: auto; }
+.ds-members .wiz-table__grid { min-width: 480px; }
+.ds-history .wiz-table__grid { min-width: 784px; }

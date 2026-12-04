@@ -73,15 +73,16 @@
 
 | 场景 | 组件与能力边界 | 业务示例 |
 |---|---|---|
-| Asset、替换文件、Dataset 上传 | `Field` + `Upload` 大卡片，`multiple={false}`。`onFilesPick` 提供点击选择或拖放的原始 `File`，`onFilesChange` 提供选中文件名和移除结果。错误用 `invalid` 和 `Field.error` 就地显示 | [Study 上传弹窗](apps/isp-demo/src/pages/study/StudyModals.tsx) |
-| Folder / ZIP 双入口 | 在 `Upload` 用 `browseActions` 提供两个选择按钮，`onFilesDrop` 接管拖放。应用负责文件读取、校验和状态。单选时已选包只显示 FileChip | [Code Package 上传](apps/isp-demo/src/pages/study/StudyModals.tsx) |
+| 单文件（Asset、替换文件、向 Dataset Package 添加一个数据集） | `Field` + `Upload` 大卡片，`multiple={false}`，整块可点击或拖放。选中后收起上传框，只显示 `FileChip`（可移除），移除后恢复；该文件的属性字段排在 `FileChip` 下方。`onFilesPick` 提供原始 `File`。错误用 `invalid` 和 `Field.error` 就地显示 | [Study 上传弹窗](apps/isp-demo/src/pages/study/StudyModals.tsx) |
+| 多来源（文件、文件夹、ZIP） | 同一 `Upload` 大卡片，用 `browseActions` 放小号按钮（每种来源一个），整块不可点击，`onFilesDrop` 接管拖放。应用负责读取、校验和状态 | [Code Package 上传](apps/isp-demo/src/pages/study/StudyModals.tsx) |
+| 多来源且每个文件要填属性 | 添加前同上；添加后上传框收起，改为文件表格（`Table`，一个文件一行），继续添加用 Link 按钮加 `PopoverMenu` 列出各来源 | [Dataset 上传](apps/isp-demo/src/pages/study/DatasetUploadModal.tsx) |
 | 空间有限的紧凑单文件选择字段 | `Field` + `FileBox`。点击选择单文件，`onChange` 提供文件名和原始 `File`，按需提供 `onRemove` | [FileBox 组件](packages/react/src/FileBox/FileBox.tsx) |
 
 ## 按钮
 
 | 组件 | 用途 | 状态 |
 |---|---|---|
-| Button | 按钮：Primary / Secondary / Danger / Link；Secondary、描边 Danger 和 Link 无阴影。Link 用于蓝色文字动作，默认及 Hover 无下划线，Hover 有浅色底，键盘聚焦有焦点环。Primary 和实心 Danger 可通过 `shadow="none"` 去阴影；`block` 撑满 | 稳定 |
+| Button | 按钮：Primary / Secondary / Danger / Link；Secondary、描边 Danger 和 Link 无阴影。Link 用于蓝色文字动作，默认及 Hover 无下划线，Hover 有浅色底，键盘聚焦有焦点环。Primary 和实心 Danger 可通过 `shadow="none"` 去阴影；`block` 撑满。Primary 禁用（`disabled` 或 `status="disable"`）为浅灰底、灰边、禁用灰字、无阴影；`loading` 保留蓝底 | 稳定 |
 | IconButton | 图标按钮：尺寸 32 / 28 / 24 按 AGENTS.md「图标按钮尺寸」规则选；ghost 图标色统一为 text-secondary，悬停加深 | 稳定 |
 | CloseButton | 容器级关闭按钮：28 × 28、图标 20、text-secondary 色（Drawer、Modal、Snackbar 头部） | 稳定 |
 | OnStatusButton | 用在深色或彩色状态条上的半透明按钮 | 稳定 |

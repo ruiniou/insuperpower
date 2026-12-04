@@ -52,7 +52,7 @@ export interface Dataset { id: string; studyId: string; space: 'dummy' | 'synthe
 
 /** Dataset Package 模型（新）：一个 Package 固定 1 个 type + 1 个 mode，version 恒为 '1.0'，成员增删改走 auditLog，不新建 Package */
 export type PackageType = 'RawData' | 'SDTM' | 'ADaM';
-export type PackageMode = 'Dummy' | 'Synthetic' | 'PROD';
+export type PackageMode = 'Dummy' | 'PROD';
 export interface DatasetMember {
   id: string;
   datasetName: string;
@@ -66,6 +66,8 @@ export interface DatasetMember {
   specVersionId?: string;
   /** 仅 mode === 'PROD' 时有意义 */
   blindingProtection?: 'blinded' | 'unblinded';
+  /** 上传的原件；种子数据没有原件 */
+  content?: Blob;
 }
 export interface PackageAuditEntry {
   batchId: string;
@@ -73,6 +75,8 @@ export interface PackageAuditEntry {
   actor: string;
   at: string;
   affectedCuts: string[];
+  /** 本次上传的 Change note，选填 */
+  note?: string;
 }
 export interface DatasetPackage {
   id: string;
@@ -84,6 +88,10 @@ export interface DatasetPackage {
   studyId: string;
   members: DatasetMember[];
   auditLog: PackageAuditEntry[];
+  /** 归档时间；有值即 Archived，内容保留、不可再维护和下载（ISP-167） */
+  archivedAt?: string;
+  /** 引用本包的 Event（目前仅演示数据，Event 侧选数尚未接 Package 模型） */
+  eventIds?: string[];
 }
 export interface Ref { v: number; use: string }
 export interface Workflow { id: string; loop: Loop; owner: string; created: string; updated: string; inputs: Record<string, string> }

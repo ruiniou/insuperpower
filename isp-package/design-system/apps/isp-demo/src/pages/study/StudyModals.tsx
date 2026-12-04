@@ -20,8 +20,8 @@ import { closeModal, modalUi } from '../../store/ui';
 import { readCodeFolder, readCodeZip, readDroppedCodePackage } from '../../store/codePackage';
 import { useDb } from '../../store/store';
 import { dDate } from '../../store/dates';
-import type { Asset, CodePackageMember, PackageMode, PackageType, VersionRef } from '../../store/types';
-import { addMembersToPackage, createDatasetPackage, DSP } from '../../store/datasetPackages';
+import type { Asset, CodePackageMember, VersionRef } from '../../store/types';
+import { DatasetUploadModal } from './DatasetUploadModal';
 
 const verOptions = (a: Asset) => a.versions.filter((v) => !v.archived).map((v, i) => ({ value: String(v.n), label: [v.label, baselineTag(a, v.n), i === 0 ? 'Latest' : ''].filter(Boolean).join(', ') }));
 const initials = (n: string) => n.split(' ').map((x) => x[0]).join('').toUpperCase();
@@ -357,68 +357,6 @@ function UploadDatasetModal({ sid, dsId, mode: mode0 }: { sid: string; dsId: str
   );
 }
 
-/** Dataset Package 上传：pkgId 为空新建 Package；非空则给已有 Package 追加 Member（登记审计，不产生新版本） */
-interface MemberDraft { file: File; datasetName: string; cut: string; specVersionId: string; blindingProtection: '' | 'blinded' | 'unblinded' }
-function UploadDatasetPackageModal({ sid, type, mode, pkgId }: { sid: string; type: PackageType; mode: PackageMode; pkgId: string | null }) {
-  useDb();
-  const pkg = pkgId ? DSP.package(pkgId) ?? null : null;
-  const [packageName, setPackageName] = useState(pkg?.packageName ?? '');
-  const [drafts, setDrafts] = useState<MemberDraft[]>([]);
-  const [err, setErr] = useState('');
-
-  const onPick = (files: File[]) => setDrafts((d) => [...d, ...files.map((file) => ({
-    file, datasetName: file.name.replace(/\.[^.]+$/, ''), cut: '', specVersionId: '', blindingProtection: '' as const,
-  }))]);
-  const update = (i: number, patch: Partial<MemberDraft>) => setDrafts((d) => d.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-
-  const submit = () => {
-    if (!pkg && !packageName.trim()) { setErr('Package name is required.'); return; }
-    if (!drafts.length) { setErr('Select at least one file; each becomes one dataset member.'); return; }
-    const members = drafts.map((d) => ({
-      datasetName: d.datasetName.trim() || d.file.name,
-      originalFileName: d.file.name,
-      relativePath: './' + d.file.name,
-      cut: d.cut.trim() || undefined,
-      specVersionId: d.specVersionId.trim() || undefined,
-      blindingProtection: mode === 'PROD' && d.blindingProtection ? d.blindingProtection : undefined,
-    }));
-    if (pkg) addMembersToPackage(pkg.id, members);
-    else createDatasetPackage({ sid, packageName: packageName.trim(), type, mode, members });
-    closeModal();
-  };
-
-  return (
-    <Modal title={pkg ? 'Add Members' : 'Upload Package'} width={640} onClose={closeModal}
-      footer={<Footer confirm={pkg ? 'Add members' : 'Upload Package'} onConfirm={submit} />}>
-      <div className="app-form">
-        {err && <Message tone="error">{err}</Message>}
-        {pkg ? <Input label="Package" readOnly value={pkg.packageName} /> : (
-          <Input label="Package name" required value={packageName} onChange={(e) => setPackageName(e.target.value)} />
-        )}
-        <div className="app-form__row2">
-          <Input label="Type" readOnly value={type} />
-          <Input label="Mode" readOnly value={mode} />
-        </div>
-        <Field label="Files" required hint="Select one or more files; each becomes one dataset member below.">
-          <Upload multiple showFiles={false} title="Drop files or browse" hint="Each file becomes one dataset member."
-            onFilesPick={onPick} />
-        </Field>
-        {drafts.map((d, i) => (
-          <div key={i} className="app-form__row2">
-            <Input label={i === 0 ? 'Dataset name' : undefined} value={d.datasetName} onChange={(e) => update(i, { datasetName: e.target.value })} />
-            <Input label={i === 0 ? 'Cut' : undefined} placeholder="e.g. C01" value={d.cut} onChange={(e) => update(i, { cut: e.target.value })} />
-          </div>
-        ))}
-        {drafts.map((d, i) => mode === 'PROD' ? (
-          <Select key={i} label={`Blinding protection — ${d.datasetName || d.file.name}`} placeholder="Not set"
-            options={[{ value: 'blinded', label: 'Blinded' }, { value: 'unblinded', label: 'Unblinded' }]}
-            value={d.blindingProtection || undefined} onChange={(v) => update(i, { blindingProtection: v as 'blinded' | 'unblinded' })} />
-        ) : null)}
-      </div>
-    </Modal>
-  );
-}
-
 /** Choose datasets：Event 在当前 Mode 下固定数据集与版本。Mode 由入口传入，弹窗内不切换；保存只改本 Mode 的固定 */
 function ChooseDatasetsModal({ eid, space }: { eid: string; space: string }) {
   const e = S.event(eid)!, sp = SPACE(space) ?? SPACE('dummy')!;
@@ -500,6 +438,6 @@ export function StudyModals() {
   if (m.kind === 'archiveAssetVersion') return <ArchiveAssetVersionModal key={key} sid={m.sid} assetId={m.assetId} n={m.n} />;
   if (m.kind === 'archiveStudy') return <ArchiveStudyModal key={key} sid={m.sid} />;
   if (m.kind === 'restoreStudy') return <RestoreStudyModal key={key} sid={m.sid} />;
-  if (m.kind === 'uploadDatasetPackage') return <UploadDatasetPackageModal key={key} sid={m.sid} type={m.type} mode={m.mode} pkgId={m.pkgId} />;
+  if (m.kind === 'uploadDatasetPackage') return <DatasetUploadModal key={key} sid={m.sid} type={m.type} mode={m.mode} pkgId={m.pkgId} />;
   return <UploadDatasetModal key={key} sid={m.sid} dsId={m.dsId} mode={m.mode} />;
 }
