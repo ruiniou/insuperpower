@@ -4,8 +4,7 @@
 .wiz-select__box:focus-visible { border-color: var(--wiz-brand-blue-70); box-shadow: var(--wiz-shadow-button); }
 .wiz-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-select__value.is-placeholder, .wiz-select__placeholder { color: var(--wiz-grey-50); }
-.wiz-select__arrow { flex: none; font-size: 16px; line-height: 1; color: var(--wiz-main-grey); transition: transform 0.15s; }
-.wiz-select__arrow.is-open { transform: rotate(180deg); }
+.wiz-select__arrow { flex: none; font-size: 16px; line-height: 1; color: var(--wiz-main-grey); }
 .wiz-select__box.is-disabled .wiz-select__arrow { color: var(--wiz-grey-50); }
 .wiz-select__input { cursor: text; }
 .wiz-select__input.has-selected::placeholder { color: var(--wiz-grey-90); }
