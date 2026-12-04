@@ -283,6 +283,9 @@ a.delete-study-blocker-row:hover { background: var(--wiz-alpha-black-8); }
 .ds-history.wiz-table--plain { --wiz-table-row-hover-bg: var(--wiz-main-white); }
 .ds-history__wrap { overflow-wrap: anywhere; line-height: var(--wiz-font-line-height-relaxed); }
 
+/* 下载确认清单：与说明文字左右对齐 */
+.ds-download.wiz-table--plain { --wiz-table-edge-padding: 0px; --wiz-table-row-hover-bg: var(--wiz-main-white); }
+
 /* 窗口窄、抽屉被压缩时表格横向滚动，不挤压列 */
 .ds-members-scroll { overflow-x: auto; }
 .ds-members .wiz-table__grid { min-width: 480px; }

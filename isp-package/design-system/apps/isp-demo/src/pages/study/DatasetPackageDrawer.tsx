@@ -6,27 +6,14 @@ import { hrefEvent } from '../../store/actions';
 import { canSeeAsset } from '../../store/assetPermissions';
 import { dTime } from '../../store/dates';
 import { S } from '../../store/selectors';
-import { toast } from '../../store/store';
 import type { DatasetMember, DatasetPackage, PackageAuditEntry } from '../../store/types';
 import { openDrawer, openModal, setDsDrawerWidth, ui } from '../../store/ui';
+import { saveZip } from './saveZip';
 import './asset-version-drawer.css';
 
 const HEADER_H = 48;
 
-async function download(pkg: DatasetPackage, members: DatasetMember[], name: string) {
-  try {
-    const url = URL.createObjectURL(await buildDatasetZip(pkg, members));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch {
-    toast('Could not prepare this ZIP. Try downloading it again.', { type: 'error' });
-  }
-}
+const download = (pkg: DatasetPackage, members: DatasetMember[], name: string) => saveZip(() => buildDatasetZip(pkg, members), name);
 
 /** Spec 指向 Asset 的准确版本（`资产id:版本号`）：可读时给链接，指向的版本不可读时为 Unavailable（ISP-166） */
 function SpecField({ id }: { id?: string }) {

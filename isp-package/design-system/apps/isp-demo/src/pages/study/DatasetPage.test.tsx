@@ -47,3 +47,28 @@ describe('Dataset package detail', () => {
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 });
+
+describe('Dataset category download', () => {
+  it('lists the files of the current category before downloading', () => {
+    render(<DatasetPage sid="STU-001" />);
+    fireEvent.click(screen.getAllByText('SDTM')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Study Dataset actions' }));
+    fireEvent.click(screen.getByText('Download All'));
+    const list = screen.getByLabelText('Files to download');
+    expect(within(list).getByText('dm.sas7bdat')).toBeTruthy();
+    expect(within(list).queryByText('demog_raw.sas7bdat')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Download ZIP' })).toBeTruthy();
+  });
+
+  it('disables both downloads when the category has no active package', () => {
+    render(<DatasetPage sid="STU-002" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Study Dataset actions' }));
+    for (const name of [/Download All/, /Download Latest/]) {
+      const item = screen.getByRole('menuitem', { name });
+      expect(item.getAttribute('aria-disabled')).toBe('true');
+      expect(item.getAttribute('aria-description')).toBe('No active packages in Raw Data, PROD.');
+      fireEvent.click(item);
+    }
+    expect(screen.queryByRole('button', { name: 'Download ZIP' })).toBeNull();
+  });
+});

@@ -81,17 +81,34 @@ export function archivePackage(pkgId: string): void {
   emit();
 }
 
-/** 打包下载：按 Cut 分目录并附清单；种子数据没有原件，写入演示占位内容 */
-export async function buildDatasetZip(pkg: DatasetPackage, members: DatasetMember[]): Promise<Blob> {
+/** ZIP 内单个数据集的路径：按 Cut 分目录 */
+export const zipPathOf = (m: DatasetMember) => `data-cuts/${encodeURIComponent(m.cut || 'Not provided')}/${m.relativePath.replace(/^\.\//, '')}`;
+
+async function zipPackages(packages: { pkg: DatasetPackage; members: DatasetMember[]; folder: string }[], manifest: (files: { path: string; dataCut?: string }[][]) => unknown): Promise<Blob> {
   const { BlobReader, BlobWriter, TextReader, ZipWriter } = await import('@zip.js/zip.js');
   const writer = new ZipWriter(new BlobWriter('application/zip'), { useWebWorkers: false });
-  const files: { path: string; dataCut?: string }[] = [];
-  for (const m of members) {
-    let path = `data-cuts/${encodeURIComponent(m.cut || 'Not provided')}/${m.relativePath.replace(/^\.\//, '')}`;
-    if (files.some((f) => f.path === path)) path = `${m.id}/${path}`;
-    await writer.add(path, m.content ? new BlobReader(m.content) : new TextReader('Fictional demonstration file'));
-    files.push({ path, dataCut: m.cut });
+  const listed: { path: string; dataCut?: string }[][] = [];
+  const taken = new Set<string>();
+  for (const { members, folder } of packages) {
+    const files: { path: string; dataCut?: string }[] = [];
+    for (const m of members) {
+      let path = folder + zipPathOf(m);
+      if (taken.has(path)) path = `${folder}${m.id}/${zipPathOf(m)}`;
+      taken.add(path);
+      await writer.add(path, m.content ? new BlobReader(m.content) : new TextReader('Fictional demonstration file'));
+      files.push({ path, dataCut: m.cut });
+    }
+    listed.push(files);
   }
-  await writer.add('dataset-manifest.json', new TextReader(JSON.stringify({ packageId: pkg.id, version: pkg.version, files }, null, 2)));
+  await writer.add('dataset-manifest.json', new TextReader(JSON.stringify(manifest(listed), null, 2)));
   return writer.close();
 }
+
+/** 打包下载单个数据包并附清单；种子数据没有原件，写入演示占位内容 */
+export const buildDatasetZip = (pkg: DatasetPackage, members: DatasetMember[]) =>
+  zipPackages([{ pkg, members, folder: '' }], ([files]) => ({ packageId: pkg.id, version: pkg.version, files }));
+
+/** 当前分类批量下载：每个数据包一个目录，同名包以 ID 区分（ISP-167 F03） */
+export const buildCategoryZip = (packages: DatasetPackage[]) =>
+  zipPackages(packages.map((pkg) => ({ pkg, members: pkg.members, folder: `${encodeURIComponent(pkg.packageName)}_${pkg.id}/` })),
+    (files) => ({ packages: packages.map((pkg, i) => ({ packageId: pkg.id, packageName: pkg.packageName, version: pkg.version, files: files[i] })) }));
