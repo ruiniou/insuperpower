@@ -21,8 +21,7 @@
 .wiz-member__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-member__text.is-placeholder { color: var(--wiz-grey-50); }
 .wiz-member__ph-av { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--wiz-grey-30); color: var(--wiz-grey-60); font-size: 14px; }
-.wiz-member__arrow { flex: none; font-size: 16px; line-height: 1; color: var(--wiz-main-grey); transition: transform 0.15s; }
-.wiz-member__arrow.is-open { transform: rotate(180deg); }
+.wiz-member__arrow { flex: none; font-size: 16px; line-height: 1; color: var(--wiz-main-grey); }
 
 .wiz-member__panel {
   position: fixed; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--wiz-spacing-sm); padding: var(--wiz-spacing-sm);

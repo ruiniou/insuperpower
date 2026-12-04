@@ -39,7 +39,6 @@
 .wiz-code-diff__add { color: var(--wiz-agent-success); }
 .wiz-code-diff__del { color: var(--wiz-agent-error); }
 .wiz-code-diff__spacer { flex: 1 1 0; }
-.wiz-code-diff__chevron { transition: transform 0.15s; }
 .wiz-code-diff--expanded .wiz-code-diff__chevron { transform: rotate(90deg); }
 
 .wiz-code-diff__lines {

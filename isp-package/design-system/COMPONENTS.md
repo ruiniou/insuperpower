@@ -1,5 +1,7 @@
 # 组件清单
 
+下拉菜单和选择器的触发箭头始终向下。表示内容折叠或层级展开的箭头随状态即时切换方向，无旋转过渡。
+
 源码：`packages/react/src/<组件名>/`（`.tsx` 含 Props 类型、`.css`、`.test.tsx`），入口 `packages/react/src/index.ts`；ISP 独有组件在 `packages/isp/src/<组件名>/`。同一行里 `/` 后的导出在第一个名字的目录里，例外已注明。**Props 以源码为准，本表只用来找组件。** 使用前引入 `tokens.css`、`remixicon.css`、`@wiz/react/dist/style.css`。
 
 状态：稳定（有 Wiz 设计稿）｜无 Wiz 稿（规格取自旧包或交付包原型）｜待确认｜提案中。Figma 节点映射在 `figma-map/components-figma.json`（写回 Figma 时才读）。各组件的设计取舍见 `docs/batch-*-review.md`。

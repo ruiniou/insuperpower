@@ -63,7 +63,7 @@
 .rv-out__nm { font-weight: var(--wiz-font-weight-medium); }
 .rv-out__sm { font-size: var(--wiz-text-caption-size); color: var(--wiz-grey-80); }
 .rv-out__ty { font-size: var(--wiz-text-caption-size); color: var(--wiz-grey-80); padding-top: 2px; }
-.rv-out__chev { font-size: 16px; line-height: 20px; color: var(--wiz-grey-80); transition: transform 0.12s; }
+.rv-out__chev { font-size: 16px; line-height: 20px; color: var(--wiz-grey-80); }
 .rv-out__chev.is-closed { transform: rotate(-90deg); }
 .rv-out__det { padding: 0 0 var(--wiz-spacing-md); }
 .rv-out__det .wiz-kv { align-items: start; border-bottom-color: var(--wiz-grey-30); }
@@ -76,7 +76,7 @@
 .rv-pref:hover { text-decoration-style: solid; }
 .rv-pref--txt { text-decoration: none; }
 .rv-pref--txt:hover { text-decoration: underline; }
-.rv-pref i { font-size: 14px; vertical-align: -3px; transition: transform 0.12s; }
+.rv-pref i { font-size: 14px; vertical-align: -3px; }
 .rv-pref i.is-closed { display: inline-block; transform: rotate(-90deg); }
 .rv-vg { display: flex; flex-direction: column; margin-top: var(--wiz-spacing-sm); }
 .rv-vg__h { font-size: var(--wiz-text-caption-size); color: var(--wiz-grey-80); padding-bottom: 2px; }

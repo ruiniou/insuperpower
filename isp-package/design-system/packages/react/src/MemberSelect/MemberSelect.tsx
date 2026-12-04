@@ -124,7 +124,7 @@ export function MemberSelect({
         aria-activedescendant={visible[active] ? `${uid}-opt-${active}` : undefined} aria-invalid={!!error || undefined}
         placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onPanelKey}
         onBlur={() => close(false)} />
-      <i className="ri-arrow-down-s-line wiz-member__arrow is-open" aria-hidden="true" />
+      <i className="ri-arrow-down-s-line wiz-member__arrow" aria-hidden="true" />
     </div>
   ) : (
     <button ref={trigger} type="button" id={uid} disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
@@ -133,7 +133,7 @@ export function MemberSelect({
       onClick={() => setOpen((o) => !o)} onKeyDown={onTriggerKey}>
       {showAvatar && (selected ? <Avatar size={av} color={selected.color ?? 'brand-blue'} initials={selected.initials} name={selected.name} /> : <span className="wiz-member__ph-av" style={{ width: av, height: av }} aria-hidden="true"><i className="ri-user-line" /></span>)}
       <span className={cx('wiz-member__text', !selected && 'is-placeholder')}>{selected ? selected.name : placeholder}</span>
-      <i className={cx('ri-arrow-down-s-line', 'wiz-member__arrow', open && 'is-open')} aria-hidden="true" />
+      <i className="ri-arrow-down-s-line wiz-member__arrow" aria-hidden="true" />
     </button>
   );
 

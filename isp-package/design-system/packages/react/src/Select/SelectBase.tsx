@@ -193,7 +193,7 @@ export function SelectBase({
           ) : searchable ? inputEl : (
             <span className={cx('wiz-select__value', !hasValue && 'is-placeholder')}>{selectedOpt ? selectedOpt.label : placeholder}</span>
           )}
-          <i className={cx('ri-arrow-down-s-line', 'wiz-select__arrow', open && 'is-open')} aria-hidden="true" />
+          <i className="ri-arrow-down-s-line wiz-select__arrow" aria-hidden="true" />
         </FieldBox>
         {name && <input type="hidden" name={name} value={multiple ? selectedVals.join(',') : String(current ?? '')} />}
         {open && (
