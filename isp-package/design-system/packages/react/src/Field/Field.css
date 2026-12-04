@@ -1,6 +1,6 @@
 .wiz-field { display: flex; flex-direction: column; gap: var(--wiz-spacing-xs-sm); width: 100%; box-sizing: border-box; font-family: var(--wiz-text-body-2-family); }
 .wiz-field--small { gap: var(--wiz-spacing-xs); }
-.wiz-field__title { display: flex; align-items: center; gap: 2px; color: var(--wiz-grey-90); font-size: var(--wiz-text-body-2-size); font-weight: var(--wiz-text-body-2-weight); line-height: 16px; }
+.wiz-field__title { display: block; color: var(--wiz-grey-90); font-size: var(--wiz-text-body-2-size); font-weight: var(--wiz-text-body-2-weight); line-height: 16px; }
 .wiz-field--small .wiz-field__title { font-size: var(--wiz-text-caption-size); }
 .wiz-field--large .wiz-field__title { font-size: var(--wiz-text-body-1-size); line-height: 17px; }
 .wiz-field__star { color: var(--wiz-main-error); }

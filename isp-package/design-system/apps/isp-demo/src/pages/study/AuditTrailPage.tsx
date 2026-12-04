@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Dropdown, EmptyState, Table, type TableColumn } from '@wiz/react';
-import { systemTimeZone, ValidityPicker, type Validity } from '@wiz/isp';
+import { formatDateTime, systemTimeZone, ValidityPicker, type Validity } from '@wiz/isp';
 import { auditOf } from '../../store/audit';
-import { dTime } from '../../store/dates';
 import { useDb } from '../../store/store';
 import type { AuditEvent } from '../../store/types';
 import { Owner, PageToolbar, SearchBox } from './common';
@@ -32,7 +31,7 @@ export function AuditTrailPage({ sid }: { sid: string }) {
     && (!needle || [a.action, a.changes, a.reason ?? ''].join('\n').toLowerCase().includes(needle)));
 
   const columns = useMemo<TableColumn[]>(() => [
-    { key: 'time', header: 'Time (' + tz + ')', width: 190, render: (v: string) => <span className="audit-time">{dTime(v)}</span> },
+    { key: 'time', header: 'Time (' + tz + ')', width: 190, render: (v: string) => <span className="audit-time">{formatDateTime(v) || v}</span> },
     { key: 'actor', header: 'Operator', width: 170, render: (v: string) => <Owner name={v} /> },
     { key: 'action', header: 'Action', width: 200 },
     { key: 'changes', header: 'Changes', render: (_v, a: AuditEvent) => (

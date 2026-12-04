@@ -34,7 +34,10 @@ export function CategoryNav({ items, groups, value, onSelect, disabled }: {
           <div className="cat-nav__group-label">{group}</div>
           {items.filter((it) => it.group === group).map((it) => (
             <SideBarTabs key={it.id} icon={null} selectedTone="soft"
-              label={it.count == null ? it.label : <>{it.label} <span className="app-lcn" aria-hidden="true">{it.count}</span></>}
+              label={<>
+                <span className="cat-nav__name">{it.label}</span>
+                {it.count != null && <span className="app-lcn" aria-hidden="true">{it.count}</span>}
+              </>}
               active={!disabled && value === it.id} aria-disabled={disabled}
               onClick={() => { if (!disabled) onSelect(it.id); }} />
           ))}

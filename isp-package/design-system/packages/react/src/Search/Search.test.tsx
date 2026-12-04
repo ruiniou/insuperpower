@@ -24,6 +24,7 @@ describe('Search', () => {
     const fn = vi.fn();
     const { container } = render(<Search size="compact" onSearch={fn} />);
     expect(container.firstChild).toHaveClass('wiz-search--compact');
+    expect(screen.queryByRole('button')).toBeNull();
     fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' });
     expect(fn).toHaveBeenCalled();
   });

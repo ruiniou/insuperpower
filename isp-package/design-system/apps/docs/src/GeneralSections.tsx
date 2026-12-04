@@ -99,7 +99,7 @@ export function GeneralSections() {
         <Cell label="展开态（open 强制）"><div style={{ width: 200, height: 220 }}><MultiSelect label="Input title" options={OPTIONS} defaultValue={['Option 1']} open /></div></Cell>
         <Cell label="searchable（Backspace 删最后一个 Chip）"><div style={{ width: 200, height: 190 }}><MultiSelect label="Input title" options={OPTIONS} searchable defaultValue={['Option 1']} /></div></Cell>
       </Sec>
-      <Sec id="g-search" title="表单 · Search" node="273:337" meta="Default / Hover / Search；280×40；Enter 或右侧按钮触发 onSearch" cols={320}>
+      <Sec id="g-search" title="表单 · Search" node="273:337" meta="Default / Hover / Search；280×40；Enter 触发 onSearch，右侧图标仅作提示" cols={320}>
         <Cell label="Property 1=Default"><Search /></Cell>
         <Cell label="Property 1=Hover（state=hover）"><Search state="hover" /></Cell>
         <Cell label="Property 1=Search（state=search，有内容）"><Search state="search" defaultValue="Protocol ID.00001" /></Cell>

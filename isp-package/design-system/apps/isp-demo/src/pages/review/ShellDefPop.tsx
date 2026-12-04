@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Button, Input, Popover, SegmentedControl, Select, useEdgeFit, useInertBackground } from '@wiz/react';
-import { POPS, type PopKey } from './shellModel';
+import { FOOT_KINDS, POPS, type FootKind, type PopKey } from './shellModel';
 
 /**
  * 对象上的局部修改层（ds-5.0 §2.2.2 / §2.2.3）：改人群、行的适用条件、脚注适用范围，由对象本身触发，不占右侧面板。
@@ -17,7 +17,11 @@ function DefPop({ label, trigger, open, onOpenChange, impact, canApply, onApply,
   useInertBackground(open, root);
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: globalThis.MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) onOpenChange(false); };
+    const onDoc = (e: globalThis.MouseEvent) => {
+      // 下拉选项挂在弹层外面，点选项不算点外部
+      if ((e.target as Element).closest?.('[role="listbox"]')) return;
+      if (root.current && !root.current.contains(e.target as Node)) onOpenChange(false);
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onOpenChange(false); };
     document.addEventListener('mousedown', onDoc); document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
@@ -87,18 +91,21 @@ export function ConditionPop({ cond, sapCond, rowLabel, subRows, outNo, canEdit,
   );
 }
 
-/** 脚注适用范围：模式 ② 切换为一个有限选项（整份输出 / 某个变量块或字段）；从脚注手柄菜单打开 */
-export function FootScopePop({ scope, options, outNo, open, onOpenChange, onApply }: {
-  scope: string; options: { value: string; label: string }[]; outNo: string; open: boolean; onOpenChange: (o: boolean) => void; onApply: (v: string) => void;
+/** 脚注的关联位置与类型：模式 ② 切换为一个有限选项；从脚注手柄菜单打开 */
+export function FootScopePop({ scope, kind, options, outNo, open, onOpenChange, onApply }: {
+  scope: string; kind: FootKind; options: { value: string; label: string }[]; outNo: string; open: boolean; onOpenChange: (o: boolean) => void; onApply: (scope: string, kind: FootKind) => void;
 }) {
   const [v, setV] = useState(scope);
-  useEffect(() => { if (open) setV(scope); }, [open, scope]);
+  const [k, setK] = useState(kind);
+  useEffect(() => { if (open) { setV(scope); setK(kind); } }, [open, scope, kind]);
   const target = options.find((o) => o.value === v)?.label ?? 'Whole output';
   return (
-    <DefPop label="Applies to" open={open} onOpenChange={onOpenChange} canApply={v !== scope} onApply={() => onApply(v)}
+    <DefPop label="Footnote settings" open={open} onOpenChange={onOpenChange} canApply={v !== scope || k !== kind} onApply={() => onApply(v, k)}
       impact={v === 'all' ? `This output ${outNo}: the footnote applies to the whole output` : `This output ${outNo}: "${target}" gets the footnote mark`}
       trigger={<span className="rv-def__anchor" />}>
       <Select size="small" aria-label="Applies to" options={options} value={v} onChange={setV} />
+      <SegmentedControl aria-label="Footnote type" value={k} onChange={(x) => setK(x as FootKind)}
+        items={(Object.keys(FOOT_KINDS) as FootKind[]).map((x) => ({ value: x, label: FOOT_KINDS[x] }))} />
     </DefPop>
   );
 }

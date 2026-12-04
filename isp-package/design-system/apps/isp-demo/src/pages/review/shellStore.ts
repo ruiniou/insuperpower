@@ -80,6 +80,8 @@ export function redo(eid: string, id: string) {
 export function confirmScope(eid: string, id: string) {
   const h = hist(eid, id); if (!h) return;
   endLive(eid, id);
+  // 确认即视为已核对受影响的结果：人群改动后的 "Results" 提示随之消除（不记撤销，不改变内容）
+  if (h.doc.popFrom !== undefined) h.doc = { ...h.doc, popFrom: undefined };
   h.conf = { rev: h.conf.rev + 1, valid: true }; emit();
 }
 

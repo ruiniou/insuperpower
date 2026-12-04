@@ -31,7 +31,10 @@ export interface SRow {
   vals?: Record<string, string>;
 }
 export interface SCol { id: string; label: string; kind: 'arm' | 'total' | 'field'; basis: Basis; reason?: string }
-export interface SFoot { id: string; text: string; scope: string; basis: Basis; reason?: string }
+export type FootKind = 'display' | 'scientific';
+export const FOOT_KINDS: Record<FootKind, string> = { display: 'Display note', scientific: 'Statistical definition' };
+/** scope：'all' | 行 id | 列 id | 'cell:行id:列id[:成分序号]' */
+export interface SFoot { id: string; text: string; scope: string; basis: Basis; reason?: string; kind?: FootKind }
 export interface ShellDoc {
   kind: 'table' | 'listing';
   /** 标题主文案；与 TOC 共用 */
@@ -157,6 +160,41 @@ export function moveRows(rows: SRow[], r: SRow, dir: 1 | -1): SRow[] | null {
 
 export const dispLabel = (r: SRow) => r.label + (r.condition ? ' (' + r.condition + ')' : '');
 
+// ---- 脚注关联位置 ----
+const VALUE_RE = /(x+(?:\.x+)?%?)/;
+/** 单元格文字拆段：奇数下标是结果成分 */
+export const cellParts = (r: SRow, c: SCol, rows: SRow[]) => cellText(r, c, rows).split(VALUE_RE);
+function partNames(r: SRow, count: number, rows: SRow[]): string[] {
+  const split = (t: string) => t.split(/[(),/]+/).map((x) => x.trim()).filter(Boolean);
+  const own = split(r.label);
+  if (own.length === count) return own;
+  const fmt = rows.find((x) => x.id === r.of)?.label.match(FMT_RE)?.[1];
+  const byFmt = fmt ? split(fmt) : [];
+  return byFmt.length === count ? byFmt : Array.from({ length: count }, (_, i) => 'Value ' + (i + 1));
+}
+export function rowName(r: SRow, rows: SRow[]): string {
+  if (r.kind === 'rec') return 'Record ' + (rows.filter((x) => x.kind === 'rec').indexOf(r) + 1);
+  const g = r.kind === 'lv' ? rows.find((x) => x.id === r.of) : undefined;
+  return g ? dispLabel(g) + ' › ' + dispLabel(r) : dispLabel(r);
+}
+/** 一个单元格可关联的位置：整格，含两个及以上结果成分时再列出各成分 */
+export function cellScopes(r: SRow, c: SCol, rows: SRow[]) {
+  const base = `cell:${r.id}:${c.id}`, name = `Cell: ${rowName(r, rows)} · ${c.label}`;
+  const count = (cellParts(r, c, rows).length - 1) / 2;
+  return [{ value: base, label: name }, ...(count > 1 ? partNames(r, count, rows).map((n, i) => ({ value: `${base}:${i}`, label: `${name} · ${n}` })) : [])];
+}
+/** 脚注指向的位置名；整份输出或目标已删除时为 undefined */
+export function footTarget(doc: ShellDoc, scope: string): string | undefined {
+  if (scope.startsWith('cell:')) {
+    const [, rid, cid] = scope.split(':');
+    const r = doc.rows.find((x) => x.id === rid), c = doc.cols.find((x) => x.id === cid);
+    return r && c ? cellScopes(r, c, doc.rows).find((o) => o.value === scope)?.label : undefined;
+  }
+  const r = doc.rows.find((x) => x.id === scope);
+  if (r) return rowName(r, doc.rows);
+  return doc.cols.find((x) => x.id === scope)?.label;
+}
+
 // ---- Review points：由 Shell 与 SAP 要求的差异推出 ----
 export type IssueFix = 'pop' | 'cond' | 'levels' | 'add' | 'results';
 export interface Issue { id: string; kind: string; node: string; fix: IssueFix; text: string; refs: string[]; q?: string; cond?: string; rowId?: string; parent?: string }
@@ -201,9 +239,8 @@ export function nodeInfo(doc: ShellDoc, id: string | null): NodeInfo | null {
   }
   if (id.startsWith('foot:')) {
     const f = foots.find((x) => 'foot:' + x.id === id); if (!f) return null;
-    const tr = rows.find((r) => r.id === f.scope), tc = cols.find((c) => c.id === f.scope);
-    const target = tr ? dispLabel(tr) : tc?.label;
-    return { kind: 'foot', foot: f, name: 'Footnote', basis: f.basis, refs: [], refNote: '', meaning: target ? `Applies only to "${target}".` : 'Applies to the whole output.',
+    const target = footTarget(doc, f.scope);
+    return { kind: 'foot', foot: f, name: 'Footnote', basis: f.basis, refs: [], refNote: '', meaning: `${FOOT_KINDS[f.kind ?? 'display']}. ` + (target ? `Applies only to "${target}".` : 'Applies to the whole output.'),
       note: f.basis === 'guess' ? 'SAP does not specify the footnote text. This is the usual wording; please check it.' : f.basis === 'human' ? 'Manual decision: ' + (f.reason ?? '—') : '' };
   }
   const r = rows.find((x) => x.id === id);
