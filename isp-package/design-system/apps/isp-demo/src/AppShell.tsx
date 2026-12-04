@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Breadcrumb, Button, IconButton, Pane, PopoverMenu, Select, SideBar, SideBarToggle, Splitter, Tabs, type BreadcrumbItem, type PopoverMenuItem } from '@wiz/react';
+import { Breadcrumb, Button, IconButton, Logo, Pane, PopoverMenu, Select, SideBar, SideBarToggle, Splitter, Tabs, type BreadcrumbItem, type PopoverMenuItem } from '@wiz/react';
 import { ICON } from './icons';
 import { ReviewNavContext } from './pages/review/nav';
 import { CopilotPanel } from './CopilotPanel';
@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ReviewNavContext.Provider value={{ collapsed: navCollapsed, expand: () => setNavCollapsed(false), copilotOpen: copilot, openCopilot: () => setCopilot(true), closeCopilot: () => setCopilot(false) }}>
         <div className="app app--review">
           <Pane open={!navCollapsed} width={nav.w + 8} gapEnd dragging={nav.dragging || cp.dragging}>
-            <SideBar items={items} value={active} selectedTone="soft" user={{ name: db.me.name, showAvatar: false }} collapsible collapsed={false} onToggle={setNavCollapsed} expandedWidth={nav.w}
+            <SideBar logo={<Logo />} items={items} value={active} selectedTone="soft" user={{ name: db.me.name, showAvatar: false }} collapsible collapsed={false} onToggle={setNavCollapsed} expandedWidth={nav.w}
               onSelect={(v) => { if (v === 'studies') go('#/studies'); }} />
           </Pane>
           {!navCollapsed && navSplitter}
@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="app">
       <Pane open={!mainNavCollapsed} width={nav.w + 8} gapEnd dragging={nav.dragging || cp.dragging}>
       <div className="app-side">
-      <SideBar items={items} value={active} selectedTone="soft" user={{ name: db.me.name, showAvatar: false }} collapsible collapsed={false} onToggle={setMainNavCollapsed} expandedWidth={nav.w}
+      <SideBar logo={<Logo />} items={items} value={active} selectedTone="soft" user={{ name: db.me.name, showAvatar: false }} collapsible collapsed={false} onToggle={setMainNavCollapsed} expandedWidth={nav.w}
         onSelect={(v) => { if (v === 'studies') go('#/studies'); }} />
         <div className="app-role"><Select size="small" aria-label="Demo role" label="Demo role" options={DUTIES.map((d) => ({ value: d, label: d }))} value={session.duty} onChange={(v) => setDuty(v as Duty)} /></div>
       </div>
